@@ -6,15 +6,24 @@ Android.
 
 ## How the numbers work
 
-`versionName` is `0.MINOR.PATCH`, and the first number stays `0` until
-the app is handed to somebody as a real release rather than installed by
-hand.
+Until the first release on Google Play, `versionName` was
+`0.MINOR.PATCH`, the first number kept at `0` while the app was installed
+by hand rather than handed to people as a release. That release is
+`1.0.0`, whatever the number had reached before, as the desktop's became
+at its own launch
+([ROADMAP](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/ROADMAP.md#at-the-real-launch-100-and-after)).
+From `1.0.0` on, the numbers follow
+[Semantic Versioning](https://semver.org/), and each resets to `0` at a
+release of the number above it:
 
-- **MINOR** moves when the app can do something it could not do before:
-  read a note, write one, edit a table, recognise a note it has already
-  met. The numbered list in [docs/STATUS.md](docs/STATUS.md) is the same
-  list told as status instead of as history.
-- **PATCH** moves for fixes and for changes that add no new capability.
+- **PATCH** (`1.0.x`) moves for a release of fixes only.
+- **MINOR** (`1.x.0`) moves for a release with at least one thing the app
+  could not do before; PATCH goes back to `0`. Before `1.0.0` this was
+  how MINOR moved as well, and the numbered list in
+  [docs/STATUS.md](docs/STATUS.md) is the same list told as status
+  instead of as history.
+- **MAJOR** (`x.0.0`) is kept for something big enough to warrant it: a
+  redesign, a change to the notebook's format that breaks older copies.
 - **`versionCode`** is the number of released version sections in this
   file. Android requires it to increase and never repeat; tying it to the
   sections means it cannot quietly drift away from the name beside it.
@@ -37,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.0.0](#100--2026-11-29--the-first-release-on-google-play) | 2026-11-29 | The first release on Google Play |
 | [0.15.2](#0152--2026-11-23--what-using-the-app-found) | 2026-11-23 | What using the app found |
 | [0.15.1](#0151--2026-11-22--a-held-files-words-true-on-every-phone) | 2026-11-22 | A held file's words, true on every phone |
 | [0.15.0](#0150--2026-11-19--the-lows-fixed-before-the-stores) | 2026-11-19 | The lows, fixed before the stores |
@@ -59,6 +69,24 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.0.0] — 2026-11-29 — The first release on Google Play
+
+The app 0.15.2 was, built for Google Play: the first build handed to
+people as a release rather than installed by hand, so its number is
+`1.0.0`. It goes first to Google Play's internal and closed tests, and
+the same `1.0.0` then to everyone.
+
+### Changed
+
+- **The release is signed for Google Play.** The bundle is signed with
+  an upload key kept outside the repository, and Google Play signs what
+  people install with the app's own key (Play App Signing). Nothing in
+  the app changes; a phone holding an earlier build, signed with the
+  debug key, cannot take this one over it, so it is uninstalled first,
+  its notes in a backup `.zip` before, as an uninstall deletes them.
 
 ---
 
