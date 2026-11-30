@@ -181,7 +181,27 @@ Midnight Purple's ground, read from `Themes.kt`; the app's name and one
 line in Roboto, Android's own font, read from the emulator; and
 `1-note-list` on the right, its foot past the edge.
 
+    py tools/emulator/take_screenshots.py --tablet  six for the listing's tablet slots
+
+Google Play asks large screens for at least four pictures, 16:9 or 9:16,
+each side 1,080 px or more. The emulator stays the phone it is: `--tablet`
+gives its screen a tablet's pixels and density for the run (`wm size` and
+`wm density`, put back and read back after), which is all the app's layout
+reads — the rail from 600 dp wide, the note beside the list from 840. At
+320 dpi, 1440 × 2560 is 720 × 1280 dp, a 10-inch tablet, photographed on
+its side: the list with a note beside it, a table, the calendar with the
+note's day chosen, a search, the dark list, Appearance. They are saved as
+24-bit PNG into `build/play-listing/tablet-10/`, 2560 × 1440, and the one
+set goes in both of the listing's tablet slots, 7-inch and 10-inch: a
+7-inch set, taken beside it once, showed the same screens with its
+calendar cut at the foot. The search shot is checked by what is gone as
+well as what is there: no other note's words and not the empty pane's
+line, so the note beside the list is the one the search found.
+
 **Current Play set:** made 2026-11-27 for 0.15.2, each picture looked at.
+
+**Current tablet set:** made 2026-11-30 on the debug build of 1.0.0's
+code, each picture looked at; not on the listing yet.
 
 **Current set:** the light set and the dark one captured 2026-11-27 on
 the emulator, in English, for 0.15.2, so that Appearance shows the line
