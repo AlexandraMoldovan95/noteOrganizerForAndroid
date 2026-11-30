@@ -25,12 +25,19 @@ looking like proof.
     py tools/emulator/take_screenshots.py          the stills, both themes
     py tools/emulator/take_screenshots.py --gif    demo.gif alone (needs Pillow)
     py tools/emulator/take_screenshots.py --play   Google Play's set (needs Pillow)
+    py tools/emulator/take_screenshots.py --tablet Google Play's tablet sets (needs Pillow)
 
 --play takes the listing's eight (docs/PLAY_LISTING.md) at the size Google
 Play accepts: the emulator's screen set to 1080 x 1920 for the run and put
 back after it, each picture saved without alpha into build/play-listing/,
 numbered in the listing's order. The README's set is 1080 x 2400, longer
 than twice its width, which Google Play refuses.
+
+--tablet takes six on a 7-inch and on a 10-inch tablet, on its side, into
+build/play-listing/tablet-7/ and tablet-10/: the emulator's screen set to
+a tablet's pixels and density for the run and put back after it, so the
+app lays itself out as on a tablet -- the rail at the left, the note
+beside the list.
 
 Needs: a running emulator with the debug app installed, and adb on the
 SDK path. Writes the app's own storage and scratch files on the emulator,
@@ -63,6 +70,13 @@ OUT = os.path.join(ANDROID, "docs", "screenshots")
 TODAY = date.today()
 FIRST = TODAY.replace(day=1)
 FIRST_MONDAY = FIRST + timedelta(days=(7 - FIRST.weekday()) % 7)
+_MONTH_END = (TODAY.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
+# The bread's date, in the month the calendar opens on: two days on, or two
+# days back when two days on is next month's -- taken on 30 November, its
+# 2 December was not in the grid, and the calendar shots found no day to tap.
+_BREAD = TODAY + timedelta(days=2)
+if _BREAD.month != TODAY.month:
+    _BREAD = TODAY - timedelta(days=2)
 
 # Written for the camera: short enough to read at phone size, real
 # enough to show what the app is for -- a headline, a preview, the
@@ -72,7 +86,7 @@ NOTES = [
     {"id": 1, "uid": "shot-bread", "title": "Home-made bread",
      "body": "500 g flour\n300 ml warm water\n10 g salt\n\nKnead for 10 "
              "minutes, let it rise for 2 hours, bake for 45 minutes at 220 °C.",
-     "category": "Personal", "date": (TODAY + timedelta(days=2)).isoformat(), "color": "#f9c74f",
+     "category": "Personal", "date": _BREAD.isoformat(), "color": "#f9c74f",
      "checklist": [{"text": "flour", "done": True},
                    {"text": "yeast", "done": True},
                    {"text": "seeds", "done": False}],
@@ -110,12 +124,10 @@ NOTES = [
 
 # Ana's birthday, from the idea above: a painted day with its marker -- in
 # the month the calendar opens on, or the photo shows a grid without it.
-_MONTH_END = (TODAY.replace(day=28) + timedelta(days=4)).replace(day=1) - timedelta(days=1)
 BIRTHDAY = min(TODAY + timedelta(days=7), _MONTH_END).isoformat()
 
 # The bread's day as the calendar's cell names it ("Monday, 26 October"),
 # for the shot of the calendar with the note open beside it.
-_BREAD = TODAY + timedelta(days=2)
 BREAD_DAY = "%s, %d %s" % (_BREAD.strftime("%A"), _BREAD.day, _BREAD.strftime("%B"))
 
 SETTINGS = {
@@ -244,6 +256,45 @@ PLAY_WORDS = {
     "12-writing": (["Knead for 10", "Select text to format it"], []),
 }
 
+# Google Play's tablet sets (--tablet). Google Play asks large screens for
+# 16:9 pictures, each side 1,080 px or more, and at least four of them.
+# Not a tablet emulator: the phone's own, its screen given a tablet's pixels
+# and density, which is all the app's layout reads (the rail from 600 dp
+# wide, the note beside the list from 840). At 320 dpi, 1080 x 1920 is
+# 540 x 960 dp, a 7-inch tablet; 1440 x 2560 is 720 x 1280 dp, a 10-inch
+# one. Each is photographed on its side, as Google Play shows tablets.
+TABLET_SIZES = (("tablet-7", (1080, 1920), 320),
+                ("tablet-10", (1440, 2560), 320))
+# Named by the number the listing shows them in, taken in the order the
+# steps reach them: the table before the bread, so the bread is the note
+# open when the calendar's day is chosen, as on the phone's 09-wide-calendar.
+# The dark pair is last, its restart the run's only one. No search box is
+# cleared: that taps the first text field on the screen, which beside a
+# note can be the note's own.
+TABLET_SHOTS = [
+    ("2-a-table", "A table open beside the list, the rail at the left",
+     [("turn", 1), ("tap", "September expenses")],
+     ["Search notes", "Paid on", "electricity", "1500", "Calendar"], []),
+    ("1-note-beside", "The list with a note open beside it",
+     [("tap", "Home-made bread")],
+     ["Search notes", "Home-made bread", "500 g flour", "yeast"], ["electricity"]),
+    ("3-calendar", "The calendar, the note's day chosen, the note open beside it",
+     [("tap_exact", "Calendar"), ("tap", BREAD_DAY)],
+     ["📋 History", "Home-made bread", "500 g flour"], []),
+    # The note open is the idea: no other note's words, and not the empty
+    # pane's line -- with only the first two gone, the empty pane passed.
+    ("4-search", "Search narrowing the list to one note, open beside it",
+     [("tap_exact", "Notes"), ("tap", "Search notes"), ("type", "boat"),
+      ("keyboard_down",), ("tap", "boat trip")],
+     ["boat trip"], ["Home-made bread", "September expenses", "Pick a note"]),
+    ("6-appearance", "Settings, Appearance: the Light | Dark switch and the light themes",
+     [("tap_exact", "Settings"), ("tap", "Appearance")],
+     ["Light", "Dark", "Soft Lavender", "Warm Cream"], ["Ocean Blue"]),
+    ("5-dark", "The list and a note in Midnight Purple",
+     [("settings", DARK), ("tap", "Home-made bread")],
+     ["Hi Maria,", "Home-made bread", "500 g flour"], []),
+]
+
 
 def screen_size():
     """The emulator's screen as `wm size` says it: (physical, override or None)."""
@@ -252,6 +303,76 @@ def screen_size():
     override = re.search(r"Override size:\s*(\d+x\d+)", said)
     return (physical.group(1) if physical else None,
             override.group(1) if override else None)
+
+
+def screen_density():
+    """The emulator's density override as `wm density` says it, or None."""
+    override = re.search(r"Override density:\s*(\d+)", adb("shell", "wm", "density"))
+    return override.group(1) if override else None
+
+
+def tablet_picture(data, folder, name, size):
+    """One of a tablet set: checked for its size on its side, saved without
+    alpha. Its path, or None, said why."""
+    from PIL import Image
+    image = Image.open(io.BytesIO(data))
+    expected = (size[1], size[0])
+    if image.size != expected:
+        print("   %dx%d, not %dx%d -- not saved" % (image.size + expected))
+        return None
+    path = os.path.join(folder, name + ".png")
+    image.convert("RGB").save(path, "PNG", optimize=True)
+    return path
+
+
+def take_tablet():
+    """Google Play's tablet sets from TABLET_SHOTS, one folder per size;
+    what failed, or nothing. The screen's size and density as found are
+    put back however the run ends, and said when they are not."""
+    _physical, found_size = screen_size()
+    found_density = screen_density()
+    failed = []
+    try:
+        adb("shell", "cmd", "uimode", "night", "no")
+        for folder_name, size, density in TABLET_SIZES:
+            folder = os.path.join(PLAY_OUT, folder_name)
+            os.makedirs(folder, exist_ok=True)
+            act(("turn", 0))
+            adb("shell", "wm", "size", "%dx%d" % size)
+            adb("shell", "wm", "density", str(density))
+            time.sleep(2)
+            if screen_size()[1] != "%dx%d" % size or screen_density() != str(density):
+                print("the emulator's screen did not take %dx%d at %d dpi: %s %s"
+                      % (size + (density, adb("shell", "wm", "size").strip(),
+                                 adb("shell", "wm", "density").strip())))
+                return failed + [folder_name]
+            if not seed(SETTINGS):
+                return failed + [folder_name]
+            demo_status_bar(True)
+            for name, caption, steps, present, absent in TABLET_SHOTS:
+                label = "%s/%s" % (folder_name, name)
+                print("-- %s: %s" % (label, caption))
+                if not all(act(step) for step in steps):
+                    failed.append(label)
+                    continue
+                data = shutter(present, absent)
+                target = data and tablet_picture(data, folder, name, size)
+                if not target:
+                    failed.append(label)
+                    continue
+                print("   %s" % os.path.relpath(target, ANDROID))
+    finally:
+        for command, found, now_read in (("size", found_size, lambda: screen_size()[1]),
+                                         ("density", found_density, screen_density)):
+            try:
+                adb("shell", "wm", command, found or "reset")
+                now = now_read()
+            except (Exception, SystemExit):  # noqa: BLE001 -- under the run's own error
+                now = "(adb did not answer)"
+            if now != found:
+                print("the emulator's screen %s is %s, not %s as found: `adb shell wm %s reset`"
+                      % (command, now or "its own", found or "its own", command))
+    return failed
 
 
 def play_picture(data, name):
@@ -448,6 +569,9 @@ def act(step):
                 if step[1] in screen_text():
                     return True
         return False
+    if kind == "keyboard_down":
+        hide_keyboard()
+        return not keyboard_up()
     if kind == "clear_search":
         # The search box keeps its words; select them all and delete, so
         # the next screen is not reached through a filtered list.
@@ -572,20 +696,21 @@ def main():
 
     gif = "--gif" in sys.argv[1:]
     play = "--play" in sys.argv[1:]
-    if gif and play:
-        print("--gif and --play are two runs: ask for one at a time")
+    tablet = "--tablet" in sys.argv[1:]
+    if gif + play + tablet > 1:
+        print("--gif, --play and --tablet are separate runs: ask for one at a time")
         return 2
-    if play:
+    if play or tablet:
         try:
             import PIL  # noqa: F401 -- asked now, not after the emulator's screen has changed
         except ImportError:
-            print("--play needs Pillow (py -m pip install Pillow)")
+            print("--play and --tablet need Pillow (py -m pip install Pillow)")
             return 2
         os.makedirs(PLAY_OUT, exist_ok=True)
     # The screen's size as found, put back in the finally below: --play
     # sets it to Google Play's 9:16 for the run.
     _physical, found_override = screen_size()
-    if gif:
+    if gif or tablet:
         passes = ()
     elif play:
         passes = ((SETTINGS, ""),)
@@ -641,6 +766,8 @@ def main():
             act(("turn", 0))
         if gif:
             failed = take_gif()
+        if tablet:
+            failed = take_tablet()
     finally:
         # However the run ended: a failed seed or a stuck adb left the
         # emulator on its side, its own turning off.

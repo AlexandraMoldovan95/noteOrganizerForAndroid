@@ -151,6 +151,7 @@ ignores; they are remade rather than kept, like the desktop's pictures for the M
 ([how](screenshots/README.md#google-plays-set)):
 
     py tools/emulator/take_screenshots.py --play    1-note-list.png ... 8-appearance.png
+    py tools/emulator/take_screenshots.py --tablet  tablet-7/ and tablet-10/, six each
     py tools/make_launcher_icon.py --play           icon-512.png
     py tools/make_feature_graphic.py                feature-graphic.png
 
@@ -159,7 +160,7 @@ ignores; they are remade rather than kept, like the desktop's pictures for the M
 | App icon | 512 × 512 px, 32-bit PNG with alpha, at most 1 MB; full square, Google Play rounds its corners and adds the shadow | The launcher icon's drawing (the desktop's `tools/make_icon.py`) on its ground as a full square, the mark at 70% of the side, since Google Play cuts only the corners |
 | Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha; shown on the page and where Google Play features the app | The app's name and "Offline notes, on your phone" on Midnight Purple, the note list on the right (the owner's choice, 2026-11-27); the colours from `Themes.kt`, the letters in Roboto, Android's own font |
 | Phone screenshots | 2 to 8; JPEG or 24-bit PNG, no alpha; each side 320 to 3,840 px, the longer at most twice the shorter; Google Play's help asks for at least four at 1080 px or more, 9:16, for the app to be eligible for its recommendations | Eight at 1080 × 1920, on the emulator, on a notebook written for the camera |
-| Tablet screenshots | Optional, 7-inch and 10-inch | Not made; the same script at a tablet's size, if the owner wants the page to show the tablet layout |
+| Tablet screenshots | Optional, 7-inch and 10-inch; for large screens Google Play's help asks for at least four, 16:9 or 9:16, each side 1,080 to 7,680 px | Six for each, made 2026-11-30: on its side, 1920 × 1080 and 2560 × 1440, the note beside the list. Not uploaded yet: kept back until the closed test is over (the owner's choice, 2026-11-30) |
 
 The README's own set in `docs/screenshots/` is 1080 × 2400, whose longer side is 2.22 times the
 shorter, and keeps its alpha, so Google Play would refuse it; the rule on the longer side is read
