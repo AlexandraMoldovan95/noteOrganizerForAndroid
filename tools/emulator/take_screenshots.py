@@ -25,7 +25,7 @@ looking like proof.
     py tools/emulator/take_screenshots.py          the stills, both themes
     py tools/emulator/take_screenshots.py --gif    demo.gif alone (needs Pillow)
     py tools/emulator/take_screenshots.py --play   Google Play's set (needs Pillow)
-    py tools/emulator/take_screenshots.py --tablet Google Play's tablet sets (needs Pillow)
+    py tools/emulator/take_screenshots.py --tablet Google Play's tablet set (needs Pillow)
 
 --play takes the listing's eight (docs/PLAY_LISTING.md) at the size Google
 Play accepts: the emulator's screen set to 1080 x 1920 for the run and put
@@ -33,11 +33,12 @@ back after it, each picture saved without alpha into build/play-listing/,
 numbered in the listing's order. The README's set is 1080 x 2400, longer
 than twice its width, which Google Play refuses.
 
---tablet takes six on a 7-inch and on a 10-inch tablet, on its side, into
-build/play-listing/tablet-7/ and tablet-10/: the emulator's screen set to
-a tablet's pixels and density for the run and put back after it, so the
-app lays itself out as on a tablet -- the rail at the left, the note
-beside the list.
+--tablet takes six on a 10-inch tablet, on its side, into
+build/play-listing/tablet-10/: the emulator's screen set to a tablet's
+pixels and density for the run and put back after it, so the app lays
+itself out as on a tablet -- the rail at the left, the note beside the
+list. The one set goes in both of Google Play's tablet slots, 7-inch and
+10-inch.
 
 Needs: a running emulator with the debug app installed, and adb on the
 SDK path. Writes the app's own storage and scratch files on the emulator,
@@ -256,15 +257,16 @@ PLAY_WORDS = {
     "12-writing": (["Knead for 10", "Select text to format it"], []),
 }
 
-# Google Play's tablet sets (--tablet). Google Play asks large screens for
+# Google Play's tablet set (--tablet). Google Play asks large screens for
 # 16:9 pictures, each side 1,080 px or more, and at least four of them.
 # Not a tablet emulator: the phone's own, its screen given a tablet's pixels
 # and density, which is all the app's layout reads (the rail from 600 dp
-# wide, the note beside the list from 840). At 320 dpi, 1080 x 1920 is
-# 540 x 960 dp, a 7-inch tablet; 1440 x 2560 is 720 x 1280 dp, a 10-inch
-# one. Each is photographed on its side, as Google Play shows tablets.
-TABLET_SIZES = (("tablet-7", (1080, 1920), 320),
-                ("tablet-10", (1440, 2560), 320))
+# wide, the note beside the list from 840). At 320 dpi, 1440 x 2560 is
+# 720 x 1280 dp, a 10-inch tablet, photographed on its side as Google Play
+# shows tablets. One set for both of its slots, 7-inch and 10-inch: a
+# 7-inch one (1080 x 1920, 540 x 960 dp) showed the same screens, its
+# calendar cut at the foot (the owner's choice, 2026-11-30).
+TABLET_SIZES = (("tablet-10", (1440, 2560), 320),)
 # Named by the number the listing shows them in, taken in the order the
 # steps reach them: the table before the bread, so the bread is the note
 # open when the calendar's day is chosen, as on the phone's 09-wide-calendar.
@@ -326,7 +328,7 @@ def tablet_picture(data, folder, name, size):
 
 
 def take_tablet():
-    """Google Play's tablet sets from TABLET_SHOTS, one folder per size;
+    """Google Play's tablet set from TABLET_SHOTS, one folder per size;
     what failed, or nothing. The screen's size and density as found are
     put back however the run ends, and said when they are not."""
     _physical, found_size = screen_size()
