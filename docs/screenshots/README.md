@@ -118,9 +118,9 @@ white signal icon.
 
 | File | What it shows |
 |---|---|
-| `01-note-list.png` | The note list in Soft Lavender: the greeting, search, sort and show, and the cards — colour stripe, headline, preview, and the category, date, table, checklist and repeat badges. The pinned note floats to the top; the last card has no title, so it borrows its first line, set lighter |
+| `01-note-list.png` | The note list in Soft Lavender: the greeting, search, sort and show, and the cards, each with its colour stripe, headline, preview, and the category, date, table, checklist and repeat badges. The pinned note floats to the top; the last card has no title, so it borrows its first line, set lighter |
 | `02-a-note.png` | A note open in the editor, its bold first line drawn and its checklist below, ticked rows struck through |
-| `12-writing.png` | The same note being written in: the cursor at the end of its words, and on the keyboard the format bar — bold, italic, underline and strikethrough, colour and highlight, size and typeface, lists, indents, alignment, and a table |
+| `12-writing.png` | The same note being written in: the cursor at the end of its words, and on the keyboard the format bar: bold, italic, underline and strikethrough, colour and highlight, size and typeface, lists, indents, alignment, and a table |
 | `03-a-table.png` | A table drawn as a grid rather than as the pipe rows it is stored as: its header row bold on the accent's tint, the day each bill was paid, and the figures right-aligned, as the spaces in those rows say |
 | `04-search.png` | Search: one of four notes left, matched on a word in its body rather than its title |
 | `05-appearance.png` | Settings → Appearance: the Light \| Dark switch, and the four light themes |
