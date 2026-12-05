@@ -1,7 +1,7 @@
 # Note Organizer on Android
 
 The Android companion to [Note Organizer](https://github.com/AlexandraMoldovan95/noteOrganizer),
-the offline Windows notes app. Same notes, same rules, same files — the
+the offline Windows notes app. Same notes, same rules, same files: the
 phone keeps a notebook of its own, in exactly the desktop's format, and a
 note or a whole notebook moves between the two whenever you send it.
 
@@ -74,7 +74,7 @@ verified are in [docs/STATUS.md](docs/STATUS.md).
 
 **It is not sync.** Codes and backups move notes when you choose. Two
 devices editing the same note still drift apart until one sends it to the
-other — and then the person decides, never a clock.
+other, and then the person decides, never a clock.
 
 **A share code is not encryption.** It is text, compressed and encoded so
 it survives a chat window. Anyone holding the code can read the note.
