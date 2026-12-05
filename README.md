@@ -19,7 +19,7 @@ walks its test plan; Claude Code, an AI coding agent, wrote most of the
 code under her rules, and she approves every push and every merge
 ([how it was built](#how-it-was-built), [how it is checked](#how-it-is-checked)).
 Her own account of both apps is
-[In my words](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/IN_MY_WORDS.md),
+[My story](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/MY_STORY.md),
 in the desktop app's repository.
 
 <p align="center">
@@ -90,7 +90,7 @@ wrote most of the code and the documentation, working under the rules in
 latest weeks of the history are the final audit before Google Play: rounds
 of reviewers that read the app, its documents and its test plan against
 the code, each finding fixed and its fix read again; what they found is in
-the [issues log](docs/ISSUES_LOG.md). In her own words: [In my words](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/IN_MY_WORDS.md),
+the [issues log](docs/ISSUES_LOG.md). In her own words: [My story](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/MY_STORY.md),
 in the desktop app's repository, which also tells
 [how the final audit before the stores was run](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/AI_WORKFLOW.md#the-final-audit)
 and keeps [the prompts its agents were given](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/audit/README.md),
