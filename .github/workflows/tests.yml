@@ -83,8 +83,10 @@ jobs:
       # first are minutes shorter -- the cheapest saving available.
       - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
 
-      - run: chmod +x gradlew
-
+      # No chmod before it: gradlew is executable in git itself (mode
+      # 100755). GitHub's dependency job starts it exactly as committed, and
+      # failed while it was not; this run starts it the same way, so a lost
+      # mode fails here, on the pull request, before it reaches main.
       - name: Run the suites
         run: ./gradlew testDebugUnitTest --no-daemon
 
