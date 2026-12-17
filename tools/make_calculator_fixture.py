@@ -4,8 +4,10 @@
 some written to be sums, some random strings of the keys and of things a
 paste could bring -- each with what the desktop's
 `evaluate_calculator_expression` makes of it and what its
-`format_calculator_result` shows. `CalculatorTest` asks the phone's port
-the same questions and fails on any answer that differs.
+`format_calculator_result` shows -- and runs of the pad's keys, each with
+what the desktop's `calculator_key` makes of the display, the answer and
+the history. `CalculatorTest` asks the phone's port the same questions and
+fails on any answer that differs.
 
 The hand-written suite checks the cases somebody thought of; this checks
 the ones nobody did. The sums are drawn from a fixed seed, so the file only
@@ -103,6 +105,66 @@ def scrambled(rng):
     return "".join(out)
 
 
+# The pad's keys, for runs of presses: what the display, the answer and the
+# history come to is the desktop's calculator_key, key by key (2026-12-18:
+# an operator over another replaces it, a minus after × ÷ ^ opens brackets
+# the keys close, = closes what is left open). Drawn from their own seed, so
+# the sums above stay the ones they were.
+PAD = (list("0123456789") * 2 + ["."] + list("+−×÷^") * 3 + ["%", "√", "(", ")", "{", "}", "[", "]"]
+       + ["−"] * 3 + ["=", "=", "C", "⌫", "⌫"])
+STARTS = ["", "", "", "", "5*", "(2", "12,5", "3x", "8/", "−", "Error", "7%"]
+KEY_RUNS = 400
+
+
+def sum_keys(rng):
+    """Presses that spell a sum, as a person makes one: numbers and operators,
+    now and then an operator changed, a minus after × ÷ ^, a bracket, a
+    percent, a key taken back -- mostly ending in "=", sometimes carrying on
+    from its answer. Random keys alone almost never reach an answer."""
+    keys = []
+    for part in range(rng.randrange(1, 5)):
+        if part:
+            keys.append(rng.choice("+−×÷^"))
+            if rng.random() < 0.2:
+                keys.append(rng.choice("+−×÷^"))      # changed its mind
+            if keys[-1] in "×÷^" and rng.random() < 0.4:
+                keys.append("−")                      # the next number's sign
+        if rng.random() < 0.15:
+            keys.append(rng.choice("({["))
+        keys += list(str(rng.randrange(0, 1000)))
+        if rng.random() < 0.1:
+            keys.append("%")
+        if rng.random() < 0.08:
+            keys.append("⌫")
+    if rng.random() < 0.75:
+        keys.append("=")
+        if rng.random() < 0.3:
+            keys += [rng.choice("+−×÷"), rng.choice("−123456789"), rng.choice("0123456789"), "="]
+    return keys
+
+
+def key_runs(rng, calculator_key):
+    """Runs of presses from a few starting displays, each with the desktop's
+    answer: the display, whether it holds an answer, the sum it came from,
+    and the history newest first. Half spell sums, half are keys at random."""
+    runs = []
+    for k in range(KEY_RUNS):
+        start = rng.choice(STARTS)
+        if k % 2:
+            pressed = sum_keys(rng)
+        else:
+            pressed = [rng.choice(PAD) for _ in range(rng.randrange(1, 13))]
+        display, just, auto, last, history = start, False, None, "", []
+        for key in pressed:
+            display, just, auto, done = calculator_key(display, key, just, auto)
+            if done:
+                last = done[0]
+                history.insert(0, "%s=%s" % done)
+        runs.append({"start": start, "keys": pressed, "display": display,
+                     "just": just, "last": last, "history": history})
+    return runs
+
+
 def main():
     if not os.path.isdir(DESKTOP):
         print("cannot find the desktop app at %s" % DESKTOP)
@@ -114,7 +176,7 @@ def main():
     sys.path.insert(0, DESKTOP)
     try:
         from noteorganizer.core.calculator import (
-            evaluate_calculator_expression, format_calculator_result)
+            calculator_key, evaluate_calculator_expression, format_calculator_result)
     except ImportError as problem:
         print("cannot import the desktop evaluator: %s" % problem)
         return 2
@@ -140,10 +202,14 @@ def main():
     values += [k / 2 ** 11 for k in range(1, 40)] + [0.5e-10 * k for k in range(1, 40)]
     shown = [{"value": repr(v), "shown": format_calculator_result(v)} for v in values]
 
+    keys = key_runs(random.Random(SEED + 1), calculator_key)
+
     with io.open(FIXTURE, "w", encoding="utf-8", newline="\n") as f:
-        json.dump({"seed": SEED, "sums": sums, "shown": shown}, f, ensure_ascii=False, indent=0)
+        json.dump({"seed": SEED, "sums": sums, "shown": shown, "keys": keys}, f,
+                  ensure_ascii=False, indent=0)
     answered = sum(1 for s in sums if s["value"] is not None)
-    print("%d sums (%d with an answer), %d shown values" % (len(sums), answered, len(shown)))
+    print("%d sums (%d with an answer), %d shown values, %d runs of keys (%d ending in an answer)"
+          % (len(sums), answered, len(shown), len(keys), sum(1 for k in keys if k["just"])))
     print("written: %s" % os.path.relpath(FIXTURE, ANDROID))
     return 0
 

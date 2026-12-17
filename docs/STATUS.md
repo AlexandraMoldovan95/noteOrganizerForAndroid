@@ -285,7 +285,9 @@ Grouped by what the app does; when each item arrived is in the
     and the current one scrolled into sight.
 26. **The calculator**, docked under the note: the desktop's keypad and
     More functions, a history, and Insert into note — its answer for
-    every sum.
+    every sum, and since 2026-12-18 the desktop's keys too: an operator
+    over another replaces it, a minus after × ÷ ^ opens brackets the keys
+    close, = closes what is left open (held by the fixture's key runs).
 27. **Export as file**, `.html` or `.txt`, through Android's "save as":
     the desktop's page byte for byte, the two kinds shown as cards saying
     what each gives. From one day of a series, both send that day as a
