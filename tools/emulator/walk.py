@@ -1355,8 +1355,8 @@ def outward(folder):
     back_to("Search notes")
 
     # About: the privacy policy, which Google Play asks to be reachable in
-    # the app, and -- feedback being a review on Google Play -- no Feedback
-    # section until the app is published there (Links.STORE).
+    # the app, and -- feedback being a review on Google Play, public since
+    # 2026-12-18 (Links.STORE) -- Feedback, whose Write a review leaves the app.
     tap("Settings", exact=True)
     tap("About")
     missing = screen_says("Free software under the MIT license, provided as is.")
@@ -1365,8 +1365,6 @@ def outward(folder):
     if find("Read", True) is None:
         adb("shell", "input", "swipe", "540", "1900", "540", "900", "300")
         time.sleep(0.8)
-    check("before the app is on Google Play, About has no Feedback section",
-          find("Write a review", True) is None and find("FEEDBACK", True) is None)
     shot(folder, "69-about-privacy-policy", "PRIVACY POLICY", "Read")
     # The licenses: the app's own MIT license and those of the libraries it
     # is built with, on a page of their own -- and Back goes to About.
@@ -1380,8 +1378,18 @@ def outward(folder):
           not missing, ", ".join(missing))
     shot(folder, "69b-open-source-licenses", "MIT License")
     back(1.2)
-    missing = screen_says("Free software under the MIT license, provided as is.")
+    # A heading only About has: its first line is scrolled away since Feedback
+    # made the page longer.
+    missing = screen_says("OPEN-SOURCE LICENSES")
     check("Back from the licenses returns to About", not missing, ", ".join(missing))
+    if find("Write a review", True) is None:
+        adb("shell", "input", "swipe", "540", "1900", "540", "900", "300")
+        time.sleep(0.8)
+    check("About has a Feedback section with Write a review", find("Write a review", True) is not None)
+    tap("Write a review", exact=True, wait=2.5)
+    check("Write a review opens the app's page outside the app", foreground() not in ("", PACKAGE), foreground())
+    adb("shell", "am", "start", "-n", PACKAGE + "/.MainActivity")
+    time.sleep(2.0)
     if find("Read", True) is None:
         adb("shell", "input", "swipe", "540", "1900", "540", "900", "300")
         time.sleep(0.8)

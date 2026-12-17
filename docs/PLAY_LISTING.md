@@ -295,13 +295,17 @@ The first release of Note Organizer for Android.
 
 ## Production
 
-- **Countries**: all that Google Play serves.
-- **A staged rollout**: a share of people first, raised after a few quiet days, with crashes and
-  "isn't responding" watched; halted first when something is wrong. The steps are written in the
-  desktop repository's
+- **Countries**: all that Google Play serves: 176 and the rest of the world, China left out by
+  Google Play itself, which does not serve it.
+- **The first release went to everyone at once** (1.0.0, version code 23, public on
+  2026-12-18): Google Play has no staged rollout for an app's first release, only for updates
+  ([help](https://support.google.com/googleplay/android-developer/answer/6346149)).
+- **Every update after it is a staged rollout**: a share of people first, raised after a few
+  quiet days, with crashes and "isn't responding" watched; halted first when something is wrong.
+  The steps are written in the desktop repository's
   [Android release reference](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/RELEASE_ANDROID.md#rolling-out-and-stopping-a-release).
-- **Once the page is live**, `Links.STORE` takes its address, and Settings → About shows
-  Feedback with Write a review: a change of its own, with its version.
+- **The page is live**, so `Links.STORE` holds its address since 1.0.1, and Settings → About
+  shows Feedback with Write a review.
 - **The privacy page** is compared with `docs/PRIVACY.md` before the build goes out, as at every
   release.
 
