@@ -21,6 +21,11 @@ local.properties
 # Python's compiled copies of the tools, made whenever one imports another.
 __pycache__/
 
+# A signing key, never committed. The build already refuses a key inside
+# the repository (app/build.gradle.kts); this keeps one out of `git add`.
+*.jks
+*.keystore
+
 # A byproduct of tools/make_launcher_icon.py --preview, regenerated on
 # demand. The icon itself is committed; a picture OF it is not.
 tools/launcher_preview.png

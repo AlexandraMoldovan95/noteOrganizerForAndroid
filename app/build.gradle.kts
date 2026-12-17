@@ -152,7 +152,7 @@ dependencies {
     // implementation on the TEST classpath, every test that parses a note
     // fails for a reason that has nothing to do with the code being
     // tested. Test scope only -- the app keeps using the platform's own.
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260719")
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.espresso.core)
