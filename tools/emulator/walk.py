@@ -774,6 +774,7 @@ def main():
     new_table(folder)
     cell_menu(folder)
     table_bar(folder)
+    merged_cells(folder)
     table_resize(folder)
     large_letters_table(folder)
     table_extras(folder)
@@ -3202,6 +3203,75 @@ def table_resize(folder):
     keyboard_down()
     back(wait=1.0)
     shot(folder, "68-merged-down", "fuel tolls")
+    back_to("Search notes")
+
+
+def frame_runs_down(top_box, lower_box):
+    """Whether the chosen cell's frame runs down the row it swallowed: the
+    most saturated colour left of its words, on its own row, is found again
+    there on the lower row. Read from the screen's raw pixels."""
+    raw = adb("exec-out", "screencap", binary=True)
+    if len(raw) < 16:
+        return False, "no screen read"
+    w, h = struct.unpack_from("<II", raw, 0)
+    head = len(raw) - w * h * 4
+    if head < 12 or w <= 0 or h <= 0:
+        return False, "no screen read"
+
+    def px(x, y):
+        at = head + (y * w + x) * 4
+        return tuple(raw[at:at + 3])
+
+    xs = range(max(0, top_box[0] - 60), max(1, top_box[0]))
+    y_top, y_low = (top_box[1] + top_box[3]) // 2, (lower_box[1] + lower_box[3]) // 2
+    frame = max((px(x, y_top) for x in xs), key=lambda c: max(c) - min(c))
+    if max(frame) - min(frame) < 60:
+        return False, "no frame beside the cell's words on its own row"
+    found = any(all(abs(a - b) < 30 for a, b in zip(px(x, y_low), frame)) for x in xs)
+    return found, "frame colour %r on the lower row: %s" % (frame, found)
+
+
+def merged_cells(folder):
+    """Two testers' reports on merged cells (2026-12-01): a cell merged
+    down was framed on its first row alone, and a merged cell's Merge
+    offered only Split. Here a cell merged down is chosen and framed whole,
+    its lower part answers a tap, and a merged cell merges on."""
+    print("\n-- merged cells --")
+    body = "\n".join(["| A | B | C |", "| --- | --- | --- |", "| top | x | p |", "| ^ | y | q |",
+                      "| wide | < | r |", "| s | t | u |"])
+    if not seed_inside([{"id": 1, "uid": "mc-1", "title": "Merged", "body": body,
+                         "created": "2026-12-18 09:00:00", "updated": "2026-12-18 09:00:00"}],
+                       {"welcome_offered": True}, "Merged"):
+        return
+
+    def rows():
+        lines = ((note_by_uid("mc-1") or {}).get("body") or "").split("\n")
+        return [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines if l.strip().startswith("|")]
+
+    choose_cell("Merged", "top")
+    tops, lows = bounds("top"), bounds("y")
+    if not tops or not lows:
+        check("the cell merged down and the row it covers are on the screen", False, "%r %r" % (tops, lows))
+        return
+    ok, said = frame_runs_down(tops[0], lows[0])
+    check("a cell merged down, chosen, is framed down the row it covers too", ok, said)
+    shot(folder, "66-merged-down-framed", "top")
+    # Its lower part, tapped, writes in the cell: it is that cell.
+    keyboard_down(patience=1.0)
+    back(wait=1.0)
+    x, y = (tops[0][0] + tops[0][2]) // 2, (lows[0][1] + lows[0][3]) // 2
+    adb("shell", "input", "tap", str(x), str(y))
+    time.sleep(1.2)
+    type_text("!")
+    check_settled("a tap on a merged cell's lower part writes in the merged cell",
+                  rows, lambda r: len(r) > 3 and r[2][0] == "top!" and r[3][0] == "^")
+    choose_cell("Merged", "wide")
+    tap("Merge", exact=True, wait=0.8)
+    check("a merged cell's Merge offers Split and its merges, not Split alone",
+          find("Split", exact=True) is not None and find("With the cell below", exact=True) is not None)
+    tap("With the cell below", exact=True, wait=1.2)
+    check_settled("merged down, the whole merged cell takes the row under it",
+                  rows, lambda r: len(r) > 5 and r[4] == ["wide s t", "<", "r"] and r[5] == ["^", "<", "u"])
     back_to("Search notes")
 
 
