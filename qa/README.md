@@ -434,7 +434,7 @@ and decoded **in the desktop's own Python**.
 
 ## The test plan
 
-`NoteOrganizer_Android_TestPlan.xlsx` — 543 cases on 27 November 2026,
+`NoteOrganizer_Android_TestPlan.xlsx` — 548 cases on 17 December 2026,
 across nineteen areas (Reading, Search, Writing, Editing, Organising,
 Trash, Backup, Sharing, Settings, The phone, Interop, Look & feel,
 Reminders, Google Play, and since Phase 2 Calendar, Repeating, Tools,

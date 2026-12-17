@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.1.0](#110--2026-12-17--what-the-testers-found) | 2026-12-17 | What the testers found |
 | [1.0.0](#100--2026-11-29--the-first-release-on-google-play) | 2026-11-29 | The first release on Google Play |
 | [0.15.2](#0152--2026-11-23--what-using-the-app-found) | 2026-11-23 | What using the app found |
 | [0.15.1](#0151--2026-11-22--a-held-files-words-true-on-every-phone) | 2026-11-22 | A held file's words, true on every phone |
@@ -69,6 +70,39 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.1.0] — 2026-12-17 — What the testers found
+
+The first update after the app went public on Google Play (2026-12-17):
+what the closed test's testers and the owner found in two weeks of use,
+and the way to send feedback now that the app has a page there. Where the
+desktop has an answer, the phone gives the desktop's.
+
+### Added
+
+- **Feedback, in Settings → About.** Write a review opens the app's page
+  on Google Play, where a problem or an idea is told in a review; the app
+  itself still sends nothing.
+
+### Fixed
+
+- **An operator pressed over another replaces it.** "2 + −" was written
+  "2+−", and more presses piled up until the sum said Error; the last
+  operator stands now. A minus right after ×, ÷ or ^ is the next number's
+  sign instead, written in brackets the keys close when the number ends:
+  5 × − 2 is 5×(−2) = −10, never 5−2.
+- **"=" closes the brackets left open.** "(2+3" and "5×(−2" said Error;
+  they are 5 and −10.
+- **A second "=" over its own answer keeps the sum.** It wrote "36=36"
+  in the history and made it the sum Insert put in the note; it changes
+  nothing now, as on the desktop.
+- **A merged cell merges on.** Its Merge offered only Split; it offers
+  the ways it can merge as well, right and down from the merge's own edge.
+- **A cell merged down is framed whole when chosen.** The frame stayed
+  round its first row, as if the merge had not happened; it goes round
+  every row the cell covers, and a tap on the lower part writes in it.
 
 ---
 
