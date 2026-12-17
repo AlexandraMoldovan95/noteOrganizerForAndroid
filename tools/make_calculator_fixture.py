@@ -106,10 +106,10 @@ def scrambled(rng):
 
 
 # The pad's keys, for runs of presses: what the display, the answer and the
-# history come to is the desktop's calculator_key, key by key (2026-12-18:
-# an operator over another replaces it, a minus after × ÷ ^ opens brackets
-# the keys close, = closes what is left open). Drawn from their own seed, so
-# the sums above stay the ones they were.
+# history come to is the desktop's calculator_key, key by key (the owner's
+# rules, 2026-12-16: an operator over another replaces it, a minus after
+# × ÷ ^ opens brackets the keys close, = closes what is left open). Drawn
+# from their own seed, so the sums above stay the ones they were.
 PAD = (list("0123456789") * 2 + ["."] + list("+−×÷^") * 3 + ["%", "√", "(", ")", "{", "}", "[", "]"]
        + ["−"] * 3 + ["=", "=", "C", "⌫", "⌫"])
 STARTS = ["", "", "", "", "5*", "(2", "12,5", "3x", "8/", "−", "Error", "7%"]

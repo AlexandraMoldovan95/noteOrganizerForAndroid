@@ -14,7 +14,7 @@ class LinksTest {
         assertEquals("https://sites.google.com/view/noteorganizer-privacy", Links.PRIVACY)
     }
 
-    // Changed on purpose the day the app was published (2026-12-18): the
+    // Changed on purpose the day the app was published (2026-12-17): the
     // Feedback section appears only with a store page, and it is the app's own.
     @Test
     fun `feedback goes to the app's own page on Google Play`() {

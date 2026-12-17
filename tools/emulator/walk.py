@@ -1356,7 +1356,7 @@ def outward(folder):
 
     # About: the privacy policy, which Google Play asks to be reachable in
     # the app, and -- feedback being a review on Google Play, public since
-    # 2026-12-18 (Links.STORE) -- Feedback, whose Write a review leaves the app.
+    # 2026-12-17 (Links.STORE) -- Feedback, whose Write a review leaves the app.
     tap("Settings", exact=True)
     tap("About")
     missing = screen_says("Free software under the MIT license, provided as is.")
