@@ -451,6 +451,28 @@ class TablesTest {
     }
 
     @Test
+    fun `a merged cell offers its merges too, right and down past its own edge`() {
+        // A tester's case: a merged cell offered only Split.
+        val plain = mergeChoices(parseTable(grid), CellAt(1, 1)).map { Triple(it.way, it.from, it.up) }
+        assertEquals("a plain cell, as before",
+                     listOf(Triple("left", CellAt(1, 1), false), Triple("right", CellAt(1, 2), false),
+                            Triple("up", CellAt(1, 1), true), Triple("down", CellAt(2, 1), true)), plain)
+        // "a" spans two columns: right is "c", past it, not the "b" it swallowed.
+        val wide = TableEdit(grid).setCell(2, 1, "<").lines()
+        val across = mergeChoices(parseTable(wide), CellAt(1, 0)).associateBy { it.way }
+        assertEquals(setOf("right", "up", "down"), across.keys)
+        assertEquals(CellAt(1, 2), across.getValue("right").from)
+        assertEquals("merged right, the whole cell takes the next one",
+                     CellWrite(CellAt(1, 0), "a c"), mergePlan(wide, across.getValue("right").from, up = false)!!.writes.first())
+        // "a" spans two rows: down is "g", under them, not the "d" it swallowed.
+        val tall = TableEdit(listOf("| A | B |", "| --- | --- |", "| a | b |", "| d | e |", "| g | h |")).setCell(3, 0, "^").lines()
+        val downward = mergeChoices(parseTable(tall), CellAt(1, 0)).associateBy { it.way }
+        assertEquals(CellAt(3, 0), downward.getValue("down").from)
+        assertEquals("merged down, the whole cell takes the one below",
+                     CellWrite(CellAt(1, 0), "a g"), mergePlan(tall, downward.getValue("down").from, up = true)!!.writes.first())
+    }
+
+    @Test
     fun `a cell merged with an empty one keeps its words, whichever of the two is kept`() {
         // The owner's case on her phone: words merged with the empty cell on
         // their left came out as an empty cell.
