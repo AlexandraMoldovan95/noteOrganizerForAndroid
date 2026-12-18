@@ -285,7 +285,9 @@ Grouped by what the app does; when each item arrived is in the
     and the current one scrolled into sight.
 26. **The calculator**, docked under the note: the desktop's keypad and
     More functions, a history, and Insert into note — its answer for
-    every sum.
+    every sum, and since 2026-12-17 the desktop's keys too: an operator
+    over another replaces it, a minus after × ÷ ^ opens brackets the keys
+    close, = closes what is left open (held by the fixture's key runs).
 27. **Export as file**, `.html` or `.txt`, through Android's "save as":
     the desktop's page byte for byte, the two kinds shown as cards saying
     what each gives. From one day of a series, both send that day as a
@@ -646,9 +648,9 @@ do, each a decision or an account step for the owner:
   matches the file (the desktop repository's
   RELEASE_WINDOWS, "The privacy page, at every release").
 * **Feedback: a review on Google Play** (the owner's choice,
-  2026-10-21). `Links.STORE` stays null until the app is published; set
-  to its Play page, About shows a Feedback section whose Write a review
-  opens it.
+  2026-10-21). `Links.STORE` stayed null until the app was published; it
+  is its Play page since 2026-12-17, and About shows a Feedback section
+  whose Write a review opens it.
 * **The Data safety answers: decided (2026-10-20) — no data collected,
   no data shared.** The Console's first question, "Does your app collect
   or share any of the required user data types?", is answered **No**,
@@ -742,7 +744,7 @@ or the phone itself.
 `py tools/emulator/walk.py <folder>` drives the built app the way a
 person would — every tap aimed by the words on the screen, found fresh —
 and after each step reads the notebook the app wrote, through `run-as`.
-79 parts ([how many checks, and every full run](../qa/README.md#the-full-runs-newest-first)).
+80 parts ([how many checks, and every full run](../qa/README.md#the-full-runs-newest-first)).
 It takes the machine's one turn as it starts, waits for an emulator just
 started to settle, and reads every frame check after a look at the
 screen ([why](ISSUES_LOG.md#a-check-that-held-by-one-frame)). What the
@@ -772,8 +774,8 @@ Phase 1's four:
   is read waiting their turn, one the app cannot open said, and a share
   code in a long file offered when whole, said when the cut broke it; a note
   shared out through Android's share sheet, the privacy
-  policy opening a browser rather than the app, and About with no
-  Feedback section before the app is on Google Play.
+  policy opening a browser rather than the app, and About's Feedback,
+  whose Write a review leaves the app for its Google Play page.
 * **The phone changing under an open note**: its dark mode coming on,
   larger letters, the phone turned on its side — and the note still open
   after each ([why this part exists](ISSUES_LOG.md#turning-the-phone-closed-the-note)).

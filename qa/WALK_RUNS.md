@@ -10,6 +10,14 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.1.0, on 2026-12-17, one run of the debug build of its code
+(versionCode 24): `walk_groups.py` walked all 80 parts in eight groups,
+each on an emulator started cold: all 685 passed. The new part,
+`merged_cells`, walks the testers' two reports: a cell merged down is
+framed whole when chosen, its lower part answers a tap, and a merged
+cell merges on; the part `seeded`, which had lost 7 checks once
+on an emulator left running for hours, passed all 22 on a cold one.
+
 For the review panel's fixes, on 2026-11-23, one run of the debug build
 of 0.15.2's code (its number still 0.15.1's, versionCode 21, moved after
 the run): `walk_groups.py` walked all 79 parts in eight groups, each on

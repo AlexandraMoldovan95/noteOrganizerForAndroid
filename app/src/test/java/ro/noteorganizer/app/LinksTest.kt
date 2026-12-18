@@ -1,7 +1,6 @@
 package ro.noteorganizer.app
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
 import org.junit.Test
 
 /**
@@ -15,11 +14,11 @@ class LinksTest {
         assertEquals("https://sites.google.com/view/noteorganizer-privacy", Links.PRIVACY)
     }
 
-    // Changed on purpose the day the app is published: the Feedback section
-    // appears only then, and this is where that decision is seen.
+    // Changed on purpose the day the app was published (2026-12-17): the
+    // Feedback section appears only with a store page, and it is the app's own.
     @Test
-    fun `before the app is on Google Play there is no store page to send feedback to`() {
-        assertNull(Links.STORE)
+    fun `feedback goes to the app's own page on Google Play`() {
+        assertEquals("https://play.google.com/store/apps/details?id=ro.noteorganizer.app", Links.STORE)
     }
 
     // The WebView PdfPrint prints with may send Google usage statistics when

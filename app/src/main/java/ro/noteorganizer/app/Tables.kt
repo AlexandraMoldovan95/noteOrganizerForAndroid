@@ -690,6 +690,27 @@ fun mergePlan(lines: List<String>, at: CellAt, up: Boolean): MergePlan? {
     return MergePlan(writes, pieces)
 }
 
+/** One way Merge reaches from a cell: [way] the direction, [from] and [up] what [mergePlan] is asked. */
+data class MergeChoice(val way: String, val from: CellAt, val up: Boolean)
+
+/**
+ * The merges the cell at [at] offers -- a merged cell's too, which offered
+ * only Split. Right and down reach the cell past the merge's own edge: the
+ * cell just right of a merged cell's first column is inside it.
+ */
+fun mergeChoices(table: TableBlock, at: CellAt): List<MergeChoice> {
+    val cell = table.rows.getOrNull(at.row)?.getOrNull(at.column) ?: return emptyList()
+    var down = 1
+    while (table.swallowedBy[CellAt(at.row + down, at.column)] == at) down++
+    val past = at.column + cell.colSpan
+    return listOfNotNull(
+        MergeChoice("left", at, up = false).takeIf { at.column > 0 },
+        MergeChoice("right", CellAt(at.row, past), up = false).takeIf { past < table.rows[at.row].size },
+        MergeChoice("up", at, up = true).takeIf { at.row > 0 },
+        MergeChoice("down", CellAt(at.row + down, at.column), up = true).takeIf { at.row + down < table.rows.size },
+    )
+}
+
 /**
  * A row made [want] lines tall, the desktop's `_grid_set_row_lines`: the
  * row's tallest cell padded with empty `<br>` lines, or every cell's

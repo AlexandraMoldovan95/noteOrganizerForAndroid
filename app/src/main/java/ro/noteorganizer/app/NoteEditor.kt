@@ -4146,24 +4146,24 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
             "merge" -> ChoiceRow {
                 if (merged) {
                     Choice(stringResource(R.string.tb_split)) { edit(at) { it.split(row, at.column) } }
-                } else {
-                    // Both cells' words joined in the one kept, left or above, as the
-                    // desktop's merge joins them ([EditorModel.mergeCells]); with the
-                    // cell right or below, that cell merges with this one (her call).
-                    fun merge(from: CellAt, up: Boolean) {
-                        val kept = model.mergeCells(segment, from, up)
-                        open = null
-                        model.activeCell = ActiveCell(segment.firstLine, kept ?: at)
-                        model.cellEpoch += 1
+                }
+                // Both cells' words joined in the one kept, as the desktop's merge
+                // joins them ([EditorModel.mergeCells]); right or below, that cell
+                // merges with this one (her call). A merged cell merges on too.
+                fun merge(from: CellAt, up: Boolean) {
+                    val kept = model.mergeCells(segment, from, up)
+                    open = null
+                    model.activeCell = ActiveCell(segment.firstLine, kept ?: at)
+                    model.cellEpoch += 1
+                }
+                for (choice in mergeChoices(table, at)) {
+                    val label = when (choice.way) {
+                        "left" -> R.string.tb_merge_left
+                        "right" -> R.string.tb_merge_right
+                        "up" -> R.string.tb_merge_up
+                        else -> R.string.tb_merge_down
                     }
-                    if (at.column > 0) Choice(stringResource(R.string.tb_merge_left)) { merge(at, up = false) }
-                    if (cell != null && at.column + 1 < table.rows[at.row].size) {
-                        Choice(stringResource(R.string.tb_merge_right)) { merge(CellAt(at.row, at.column + 1), up = false) }
-                    }
-                    if (at.row > 0) Choice(stringResource(R.string.tb_merge_up)) { merge(at, up = true) }
-                    if (at.row + 1 < table.rows.size) {
-                        Choice(stringResource(R.string.tb_merge_down)) { merge(CellAt(at.row + 1, at.column), up = true) }
-                    }
+                    Choice(stringResource(label)) { merge(choice.from, choice.up) }
                 }
             }
             "color" -> ChoiceRow {

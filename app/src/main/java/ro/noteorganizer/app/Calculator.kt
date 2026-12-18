@@ -317,6 +317,8 @@ object Calculator {
         val justEvaluated: Boolean = false,
         val lastExpr: String = "",
         val history: List<String> = emptyList(),
+        /** Where a bracket stands that the keys opened themselves, "5×(−2", or null. */
+        val autoOpen: Int? = null,
     ) {
         /** Insert is only for an answer "=" has just given, never a sum half typed. */
         val canInsert: Boolean get() = justEvaluated && display.isNotEmpty() && display != ERROR
@@ -325,35 +327,105 @@ object Calculator {
         val formula: String? get() = if (canInsert && lastExpr.isNotEmpty()) "$lastExpr=$display" else null
 
         /**
-         * One key. An operator carries on from an answer ("8" then "×2");
-         * a digit, a dot, a root or a bracket starts afresh after one.
+         * One key: the desktop's `calculator_key`, held to it by the fixture.
+         * An operator carries on from an answer, a digit starts afresh after
+         * one; an operator over another replaces it, but a minus after × ÷ ^
+         * is the next number's sign, in brackets the keys close when it ends;
+         * "=" closes what is left open, and over its own answer keeps it.
          */
         fun press(key: String): Pad = when (key) {
-            "C" -> copy(display = "", justEvaluated = false)
-            "⌫" -> copy(display = if (justEvaluated) "" else dropLastCharacter(display), justEvaluated = false)
+            "C" -> copy(display = "", justEvaluated = false, autoOpen = null)
+            "⌫" -> {
+                val shorter = if (justEvaluated) "" else dropLastCharacter(display)
+                copy(display = shorter, justEvaluated = false, autoOpen = autoOpen?.takeIf { it < shorter.length })
+            }
             "=" -> {
-                if (display.isEmpty() || display == ERROR) {
+                if (justEvaluated || display.isEmpty() || display == ERROR) {
                     this
                 } else {
-                    val result = evaluate(display)
+                    val sum = closeOpenBrackets(display)
+                    val result = evaluate(sum)
                     if (result != null) {
                         val shown = format(result)
-                        Pad(shown, true, display, listOf("$display=$shown") + history)
+                        Pad(shown, true, sum, listOf("$sum=$shown") + history)
                     } else {
-                        copy(display = ERROR, justEvaluated = false)
+                        copy(display = ERROR, justEvaluated = false, autoOpen = null)
                     }
                 }
             }
-            "+", "−", "×", "÷", "^", "%" ->
-                copy(display = (if (display == ERROR) "" else display) + key, justEvaluated = false)
-            else ->
-                copy(display = (if (justEvaluated || display == ERROR) "" else display) + key, justEvaluated = false)
+            "+", "−", "×", "÷", "^", "%" -> operator(key)
+            else -> {
+                val fresh = justEvaluated || display == ERROR
+                copy(display = (if (fresh) "" else display) + key, justEvaluated = false,
+                     autoOpen = if (fresh) null else autoOpen)
+            }
         }
 
-        /** Typed or pasted into the display: a sum again, until the next "=". */
-        fun typed(text: String): Pad = copy(display = text, justEvaluated = false)
+        private fun operator(key: String): Pad {
+            var shown = if (display == ERROR) "" else display
+            var open = if (display == ERROR) null else autoOpen
+            if (open != null) {
+                val inside = shown.substring(open + 1)
+                if (inside == "−") {
+                    // Changed its mind before the number: the bracket goes, and
+                    // the key then stands where the operator before it was.
+                    shown = shown.substring(0, open)
+                    open = null
+                } else if (key != "%" && isNumber(if (inside.startsWith("−")) inside.substring(1) else inside)) {
+                    // Only a signed number inside, so closing it changes no value.
+                    shown += ")"
+                    open = null
+                }
+            }
+            val last = lastKey(shown)
+            return when {
+                key == "−" && last != null && last in SIGN_AFTER ->
+                    copy(display = "$shown(−", justEvaluated = false, autoOpen = shown.length)
+                last != null && last in BINARY ->
+                    copy(display = shown.dropLast(1) + key, justEvaluated = false, autoOpen = open)
+                else -> copy(display = shown + key, justEvaluated = false, autoOpen = open)
+            }
+        }
+
+        /** Typed or pasted into the display: a sum again, until the next "=", its brackets the person's own. */
+        fun typed(text: String): Pad = copy(display = text, justEvaluated = false, autoOpen = null)
 
         fun clearHistory(): Pad = copy(history = emptyList())
+    }
+
+    /** The keys that join two numbers, and the three a minus after them makes a sign. */
+    private const val BINARY = "+−×÷^"
+    private const val SIGN_AFTER = "×÷^"
+
+    /**
+     * [expr] with every bracket it left open closed, each by its own kind,
+     * innermost first: "5×(−2" is "5×(−2)". A closing bracket with nothing
+     * open before it leaves it as it is. The desktop's `close_open_brackets`.
+     */
+    fun closeOpenBrackets(expr: String): String {
+        val stillOpen = ArrayList<Char>()
+        for (ch in expr) {
+            if (ch in OPEN) {
+                stillOpen.add(ch)
+            } else if (ch in CLOSE) {
+                if (stillOpen.isEmpty()) return expr
+                stillOpen.removeAt(stillOpen.size - 1)
+            }
+        }
+        return expr + stillOpen.asReversed().joinToString("") { CLOSE[OPEN.indexOf(it)].toString() }
+    }
+
+    /** Whether [text] is one number as the keys write it: digits, a point, a percent after it. */
+    private fun isNumber(text: String): Boolean {
+        val body = text.trimEnd('%')
+        return body.isNotEmpty() && body.codePoints().allMatch { Character.isDigit(it) || it == '.'.code || it == ','.code }
+    }
+
+    /** The display's last character as a key: a keyboard's * is the × key. */
+    private fun lastKey(text: String): String? {
+        if (text.isEmpty()) return null
+        val cp = text.codePointBefore(text.length)
+        return String(Character.toChars(TYPED[cp] ?: cp))
     }
 
     /** One character off the end -- a whole one, not half of an emoji. */

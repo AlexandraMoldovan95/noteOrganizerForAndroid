@@ -15,8 +15,8 @@ object Links {
     const val PRIVACY = "https://sites.google.com/view/noteorganizer-privacy"
 
     /**
-     * The app's Google Play page, once it is published there. While it is
-     * null, About has no Feedback section: a review is the only way in.
+     * The app's Google Play page, public since 2026-12-17. About's Feedback
+     * section opens it: a review is the only way in, as nothing is sent.
      */
-    val STORE: String? = null
+    val STORE: String? = "https://play.google.com/store/apps/details?id=ro.noteorganizer.app"
 }

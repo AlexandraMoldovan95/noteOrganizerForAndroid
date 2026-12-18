@@ -312,6 +312,59 @@ class CalculatorTest {
     }
 
     @Test
+    fun `an operator over another replaces it`() {
+        assertEquals("2−2", keys("2", "+", "−", "2").display)
+        assertEquals("2+", keys("2", "+", "−", "−", "+", "−", "+").display)
+        assertEquals("5%", keys("5", "+", "%").display)
+        assertEquals("a percent after a percent is kept", "5%%", keys("5", "%", "%").display)
+    }
+
+    @Test
+    fun `a minus after times, divide or power opens brackets the keys close`() {
+        assertEquals("5×(−2", keys("5", "×", "−", "2").display)
+        assertEquals("10÷(−2", keys("1", "0", "÷", "−", "2").display)
+        assertEquals("2^(−1", keys("2", "^", "−", "1").display)
+        assertEquals("5×(−2)+3", keys("5", "×", "−", "2", "+", "3").display)
+        assertEquals("5×(−2%)+", keys("5", "×", "−", "2", "%", "+").display)
+        assertEquals("changed its mind before the number", "5+", keys("5", "×", "−", "+").display)
+        assertEquals("a typed bracket never closes itself", "5×(−2+3", keys("5", "×", "(", "−", "2", "+", "3").display)
+        assertEquals("after typing, nothing closes itself", "5×(−2+",
+                     keys("5", "×", "−").typed("5×(−2").press("+").display)
+        assertEquals("a keyboard's * is the × key", "5*(−", Calculator.Pad().typed("5*").press("−").display)
+    }
+
+    @Test
+    fun `equals closes what is left open, and over its own answer keeps it`() {
+        val pad = keys("5", "×", "−", "2", "=")
+        assertEquals("-10", pad.display)
+        assertEquals("5×(−2)=-10", pad.formula)
+        assertEquals("5", keys("(", "2", "+", "3", "=").display)
+        val again = keys("1", "2", "×", "3", "=", "=")
+        assertEquals("the sum stays the one that gave the answer", "12×3=36", again.formula)
+        assertEquals(listOf("12×3=36"), again.history)
+        assertEquals("[2×(3+1)]", Calculator.closeOpenBrackets("[2×(3+1"))
+        assertEquals("2)+(3", Calculator.closeOpenBrackets("2)+(3"))
+    }
+
+    @Test
+    fun `every run of keys in the fixture ends as the desktop's did`() {
+        val runs = fixture().getJSONArray("keys")
+        assertTrue("the fixture holds the key runs", runs.length() >= 300)
+        for (i in 0 until runs.length()) {
+            val run = runs.getJSONObject(i)
+            val pressed = run.getJSONArray("keys")
+            var pad = Calculator.Pad().typed(run.getString("start"))
+            for (k in 0 until pressed.length()) pad = pad.press(pressed.getString(k))
+            val said = "start ${run.getString("start")}, keys ${pressed}"
+            assertEquals(said, run.getString("display"), pad.display)
+            assertEquals(said, run.getBoolean("just"), pad.justEvaluated)
+            assertEquals(said, run.getString("last"), pad.lastExpr)
+            val history = run.getJSONArray("history")
+            assertEquals(said, (0 until history.length()).map { history.getString(it) }, pad.history)
+        }
+    }
+
+    @Test
     fun `clearing the history leaves the display`() {
         val pad = keys("5", "+", "3", "=").clearHistory()
         assertEquals(emptyList<String>(), pad.history)

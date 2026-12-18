@@ -328,7 +328,7 @@ The trap: the SDK jar that JVM unit tests compile against contains only
 *stubs* of those classes, and every one of them throws "not mocked" at
 runtime. Hence the single line in `app/build.gradle.kts`:
 
-    testImplementation("org.json:json:20240303")
+    testImplementation("org.json:json:20260719")
 
 Test scope only. The app itself keeps using the platform's own — and the
 two are **not the same library**. On the computer, a decimal arrives as a

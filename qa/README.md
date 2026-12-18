@@ -269,12 +269,11 @@ removed when the repositories went public.
 
 The built app, driven the way a person would drive it — every tap aimed
 by the words on the screen, found fresh — and after each step the
-notebook the app wrote is read back through `run-as`. 79 parts and about
-679 checks (the full run of 23 November 2026, on 0.15.2's code: 677 passed,
-every part in `main()`'s order, in eight groups, each on an
+notebook the app wrote is read back through `run-as`. 80 parts and about
+685 checks (the full run of 17 December 2026, on 1.1.0's code: all 685
+passed, every part in `main()`'s order, in eight groups, each on an
 emulator started cold and stopped after it, by `walk_groups.py`; see
-below why. The 2 that failed were the walk's own, fixed, and their parts
-walked again: [the run](WALK_RUNS.md)).
+below why: [the run](WALK_RUNS.md)).
 <!-- The desktop's site/build.py reads "N parts and about N checks" and
 "N tests across … suites" in this file: keep their words. -->
 The parts: a brand-new notebook, a notebook copied in, the
@@ -434,7 +433,7 @@ and decoded **in the desktop's own Python**.
 
 ## The test plan
 
-`NoteOrganizer_Android_TestPlan.xlsx` — 543 cases on 27 November 2026,
+`NoteOrganizer_Android_TestPlan.xlsx` — 548 cases on 17 December 2026,
 across nineteen areas (Reading, Search, Writing, Editing, Organising,
 Trash, Backup, Sharing, Settings, The phone, Interop, Look & feel,
 Reminders, Google Play, and since Phase 2 Calendar, Repeating, Tools,

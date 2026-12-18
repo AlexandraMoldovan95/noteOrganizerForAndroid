@@ -37,6 +37,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.res.stringResource
@@ -250,12 +252,14 @@ fun TableView(
                     // as the desktop draws one cell over them, not in the first;
                     // written in, the field stays at the top.
                     val below = (r + 1 until table.rows.size).takeWhile { table.swallowedBy[CellAt(it, c)] == here }
-                    val drop = with(density) { (below.sumOf { rowHeights[it] ?: 0 } / 2f).toDp() }
+                    val covered = below.sumOf { rowHeights[it] ?: 0 }
+                    val drop = with(density) { (covered / 2f).toDp() }
                     CellBox(cell, span, align, isHeader, editing,
                             found = here in found, current = here == current || here == active, reveal = reveal,
                             fill = highlights[here], clip = column?.width != null,
                             editor = if (writing) editor else null,
                             drop = if (writing) 0.dp else drop,
+                            reach = with(density) { covered.toDp() },
                             widthGrip = widthGrip, heightGrip = heightGrip) {
                         onCellTap?.invoke(here)
                     }
@@ -282,6 +286,7 @@ private fun CellBox(
     editor: (@Composable (TextStyle) -> Unit)? = null,
     joinsAbove: Boolean = false,
     drop: androidx.compose.ui.unit.Dp = 0.dp,
+    reach: androidx.compose.ui.unit.Dp = 0.dp,
     widthGrip: EdgeDrag? = null,
     heightGrip: EdgeDrag? = null,
     onTap: (() -> Unit)? = null,
@@ -327,7 +332,14 @@ private fun CellBox(
                 } else Modifier
             )
             .background(ground)
-            .then(if (current) Modifier.border(2.dp, palette.accent) else Modifier)
+            .then(if (current) Modifier.drawWithContent {
+                drawContent()
+                // Merged down, the frame takes the rows the cell covers ([reach]), its row
+                // drawn over theirs: round its own row alone, the merge looked undone (a tester).
+                val line = 2.dp.toPx()
+                drawRect(palette.accent, topLeft = Offset(line / 2, line / 2),
+                         size = Size(size.width - line, size.height + reach.toPx() - line), style = Stroke(line))
+            } else Modifier)
             .then(
                 // The cell being written in takes its taps itself: a tap there
                 // moves the cursor, it does not choose the cell again.
