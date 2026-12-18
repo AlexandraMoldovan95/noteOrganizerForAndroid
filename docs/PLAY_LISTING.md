@@ -230,6 +230,12 @@ form.
 The one judgement among them is the second: a share code or a PDF sent through the share sheet is
 the person's own message in another app, not an exchange inside this one.
 
+The ratings it gave, the lowest everywhere (IARC's live rating notice of 2026-12-17, the store
+page read the next day): PEGI 3 in Europe, USK "All ages" in Germany, ESRB Everyone in the United
+States, "L" (all ages) in Brazil, and IARC 3+ where a country has no board of its own. An update
+keeps them while it changes no answer above; 1.1.0 changed none (Write a review opens a fixed
+page, as the privacy policy does).
+
 ## The bundle and its signing
 
 - **An app bundle**, `.aab`, built in release mode with R8; checked already on the build: target
@@ -293,6 +299,15 @@ closed test and in production:
 The first release of Note Organizer for Android.
 ```
 
+For 1.1.0, version code 24 (430 characters), from its section in the changelog:
+
+```
+What's new in 1.1.0
+• Feedback: Settings → About → Write a review opens this page, to tell me about a problem or an idea.
+• Calculator: an operator pressed after another replaces it; a minus after ×, ÷ or ^ is the next number's sign (5 × − 2 = −10); = closes brackets left open; a second = keeps the sum.
+• Tables: a merged cell can be merged further, and a cell merged down is framed whole when chosen and can be tapped anywhere.
+```
+
 ## Production
 
 - **Countries**: all that Google Play serves: 176 and the rest of the world, China left out by
@@ -304,7 +319,7 @@ The first release of Note Organizer for Android.
   quiet days, with crashes and "isn't responding" watched; halted first when something is wrong.
   The steps are written in the desktop repository's
   [Android release reference](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/RELEASE_ANDROID.md#rolling-out-and-stopping-a-release).
-- **The page is live**, so `Links.STORE` holds its address since 1.0.1, and Settings → About
+- **The page is live**, so `Links.STORE` holds its address since 1.1.0, and Settings → About
   shows Feedback with Write a review.
 - **The privacy page** is compared with `docs/PRIVACY.md` before the build goes out, as at every
   release.
