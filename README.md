@@ -12,6 +12,11 @@ to a Google account is on, Android copies the app's notes there too;
 Settings → Backup turns the app's part off, and the privacy policy
 (Settings → About) says more.
 
+**Get it:** on [Google Play](https://play.google.com/store/apps/details?id=ro.noteorganizer.app),
+for Android 8.0 and newer.
+**Try it without installing:** a [web demo](https://note-organizer-8f7772.netlify.app/android-demo/)
+re-creates the app in the browser, in HTML and JavaScript, not the app itself.
+
 ---
 
 Alexandra Moldovan decided what it does, used it on her own phone and
@@ -125,6 +130,9 @@ inventing behaviour
 ([why, and how it is enforced](docs/ARCHITECTURE.md#the-desktop-is-the-specification)).
 
 ## Building and running it
+
+The app installs from [Google Play](https://play.google.com/store/apps/details?id=ro.noteorganizer.app).
+To build it yourself:
 
 Requirements: Android Studio (or a JDK plus the Android SDK) and an
 emulator or a device with USB debugging on. Minimum Android 8.0 (API 26),
