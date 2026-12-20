@@ -166,7 +166,7 @@ check of an app that is fine; the same dialog about this app is left on
 the screen for the checks to fail on. Many such lines in a run's output
 mean the emulator needs that start without its snapshot.
 
-## Two things the UI dump does not say, and three the keyboard does
+## Two things the UI dump does not say, and four the keyboard does
 
 **A node scrolled out of sight is still in the tree.** Only its box, cut
 to what shows, says it is hidden — a title scrolled above its pane was
@@ -190,6 +190,13 @@ stays true for a moment after Back has put the keyboard down, over a
 second on an emulator started that day. Ask until it says false before
 asking again, or the second Back leaves the screen
 ([the story](../../docs/ISSUES_LOG.md#a-check-that-held-by-one-frame)).
+
+And one thing it drops: a letter sent in the same `input text` as a
+character the field rewrites as it comes, such as a cell's "|", kept as
+"/". The rewrite renews the keyboard's link to the field, and a letter
+sent in those few milliseconds is lost: 4 to 6 times in 50, on 1.1.0's
+build and the next ([the run](../../qa/WALK_RUNS.md)). Type what follows
+such a character in a call of its own, once the rewrite is in the file.
 
 The other traps met on this machine -- the Windows console, org.json on
 the computer -- are in [CLAUDE.md](../../CLAUDE.md).

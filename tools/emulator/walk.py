@@ -3130,11 +3130,18 @@ def table_bar(folder):
     check_settled("Delete, This column", rows, lambda r: bool(r) and r[0][:2] == ["Item", ""])
     # A "|" typed in a cell is the table's divider: kept as "/", and said once
     # a cell, where the cell took it without a word (the review panel). Escaped
-    # for the device's shell, which reads a bare | as a pipe.
+    # for the device's shell, which reads a bare | as a pipe. The next letter
+    # is typed once the "/" is in, as a person's next key comes: sent in the
+    # same burst as the "|", it reached the field in the few milliseconds
+    # while the keyboard's link to it was being renewed for the rewritten
+    # words, and was lost -- 4 of 50 tries on 1.1.0's build, 6 of 50 on the
+    # next, none of 25 with no rewrite (2026-12-20, qa/WALK_RUNS.md).
     tap("Item", exact=True, wait=1.2)
-    adb("shell", "input", "text", "\\|x")
+    adb("shell", "input", "text", "\\|")
     time.sleep(0.6)
     unsaid = says_soon("can't hold")
+    settle(rows, lambda r: bool(r) and r[0][0] == "Item/")
+    adb("shell", "input", "text", "x")
     check_settled('a "|" typed in a cell is written "/"', rows, lambda r: bool(r) and r[0][0] == "Item/x")
     check("...and said, on the bar", not unsaid, repr(unsaid))
     keyboard_down()

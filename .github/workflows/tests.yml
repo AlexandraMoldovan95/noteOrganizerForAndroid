@@ -58,7 +58,7 @@ jobs:
     runs-on: ubuntu-latest     # Windows costs 2x a minute, macOS 10x
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
@@ -69,19 +69,21 @@ jobs:
       # project compiles against; this accepts the licences so AGP can
       # fetch what it needs.
       #
-      # packages: '' is not an optimisation. Left at its default the
-      # action asks sdkmanager for `tools` -- the obsolete SDK Tools
-      # package, which Google has removed from the repository -- and the
-      # whole step dies on "Failed to find package 'tools'". Every step
-      # after it is then skipped, including the tests. We do not use that
-      # package; the platform itself is downloaded by the build.
-      - uses: android-actions/setup-android@9fc6c4e9069bf8d3d10b2204b1fb8f6ef7065407 # v3.2.2
+      # packages: '' asks sdkmanager for nothing but the licences. Up to
+      # v3 the default was `tools` -- the obsolete SDK Tools package, which
+      # Google has removed -- and the whole step died on "Failed to find
+      # package 'tools'", skipping the tests after it. Since v4 the default
+      # is `platform-tools`, which the build does not use either; the
+      # platform itself is downloaded by the build.
+      - uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
         with:
           packages: ''
 
       # Caches Gradle itself and the dependencies, so the runs after the
-      # first are minutes shorter -- the cheapest saving available.
-      - uses: gradle/actions/setup-gradle@ed408507eac070d1f99cc633dbcf757c94c7933a # v4.4.3
+      # first are minutes shorter -- the cheapest saving available. Held at
+      # v5, the newest on Node 24 under the MIT license alone: from v6 the
+      # caching is a separate component under Gradle's own terms of use.
+      - uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       # No chmod before it: gradlew is executable in git itself (mode
       # 100755). GitHub's dependency job starts it exactly as committed, and
@@ -99,7 +101,7 @@ jobs:
 
       - name: Keep the results, so a failure can be read
         if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-results
           path: app/build/test-results/testDebugUnitTest/

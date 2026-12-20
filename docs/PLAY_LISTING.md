@@ -5,10 +5,9 @@ it, kept here so the listing says what the app does, no more and no less, and ch
 Each field that is pasted is in a block, ready to paste as it is. The listing is in English, like
 the app.
 
-**Where it stands (2026-11-27).** The developer account exists: a personal account, made on
-2026-11-27, its identity document with Google for verification. The app is not created in the
-console yet; that waits for the verification and the contact phone. The texts and the
-[graphics](#graphics) are ready. Nothing here has been submitted.
+**Where it stands (2026-12-20).** The app is public on Google Play since 2026-12-17, as 1.0.0.
+Its first update, 1.1.0, went to a fifth of the people on 2026-12-18 and to everyone on
+2026-12-20 ([Production](#production)).
 
 Three things keep it true, as for the desktop app's listing in the Microsoft Store:
 
@@ -33,7 +32,6 @@ What is checked on the build before any of this, and why each answer below is tr
 - [Testing before production](#testing-before-production)
 - [Release notes](#release-notes)
 - [Production](#production)
-- [Still to decide](#still-to-decide)
 
 ## The developer account
 
@@ -160,7 +158,7 @@ ignores; they are remade rather than kept, like the desktop's pictures for the M
 | App icon | 512 × 512 px, 32-bit PNG with alpha, at most 1 MB; full square, Google Play rounds its corners and adds the shadow | The launcher icon's drawing (the desktop's `tools/make_icon.py`) on its ground as a full square, the mark at 70% of the side, since Google Play cuts only the corners |
 | Feature graphic | 1024 × 500 px, JPEG or 24-bit PNG, no alpha; shown on the page and where Google Play features the app | The app's name and "Offline notes, on your phone" on Midnight Purple, the note list on the right (the owner's choice, 2026-11-27); the colours from `Themes.kt`, the letters in Roboto, Android's own font |
 | Phone screenshots | 2 to 8; JPEG or 24-bit PNG, no alpha; each side 320 to 3,840 px, the longer at most twice the shorter; Google Play's help asks for at least four at 1080 px or more, 9:16, for the app to be eligible for its recommendations | Eight at 1080 × 1920, on the emulator, on a notebook written for the camera |
-| Tablet screenshots | Optional, 7-inch and 10-inch; for large screens Google Play's help asks for at least four, 16:9 or 9:16, each side 1,080 to 7,680 px | Six at 2560 × 1440, made 2026-11-30 at a 10-inch tablet's size: on its side, the note beside the list. The same six go in both slots, since a 7-inch set shows the same screens (the owner's choice, 2026-11-30). Not uploaded yet: kept back until the closed test is over |
+| Tablet screenshots | Optional, 7-inch and 10-inch; for large screens Google Play's help asks for at least four, 16:9 or 9:16, each side 1,080 to 7,680 px | Six at 2560 × 1440, made 2026-11-30 at a 10-inch tablet's size: on its side, the note beside the list. The same six go in both slots, since a 7-inch set shows the same screens (the owner's choice, 2026-11-30). Uploaded once the closed test was over, before the first release reached production (2026-12-17) |
 
 The README's own set in `docs/screenshots/` is 1080 × 2400, whose longer side is 2.22 times the
 shorter, and keeps its alpha, so Google Play would refuse it; the rule on the longer side is read
@@ -179,7 +177,7 @@ Appearance. **Made on 2026-11-27 for 0.15.2**, each picture looked at.
 | Field | Value |
 |---|---|
 | App category | Productivity |
-| Tags | Chosen in the console from Google Play's list, up to five, the ones about notes and productivity |
+| Tags | Calendar, Notebook and Productivity, from Google Play's list (up to five may be chosen) |
 | Contact email | noteorganizer.app@gmail.com (required) |
 | Contact phone | Empty |
 | Website | Empty: the project's site is kept apart from the apps' users |
@@ -286,6 +284,10 @@ How it runs, once the app exists in the console:
    testers said, what changed) answer the questions of the next step.
 5. **Apply for production**: a short questionnaire about the test, then Google's review.
 
+**How it ran.** Internal testing first, on the owner's phone (2026-11-29); then the closed test,
+its testers in a Google Group. The twelve testers' fourteen days were complete on 2026-12-16,
+the application went in that night, and Google granted production on 2026-12-17.
+
 The test plan's Google Play area (cases 545 to 549) is walked along the way: the install from
 the closed test with the notebook back from a backup, an update keeping every note, the page
 saying what this file says, the pre-launch report, and Write a review once the page is live.
@@ -319,16 +321,24 @@ What's new in 1.1.0
   quiet days, with crashes and "isn't responding" watched; halted first when something is wrong.
   The steps are written in the desktop repository's
   [Android release reference](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/RELEASE_ANDROID.md#rolling-out-and-stopping-a-release).
+  1.1.0 went to 20% on 2026-12-18 and to 100% on 2026-12-20, after Android vitals showed no
+  crash and no "isn't responding" for it. While the app has few installs a fifth is a handful
+  of phones, so that look says little; what stands behind an update is still the tests, the walk
+  and the owner's own phone.
 - **The page is live**, so `Links.STORE` holds its address since 1.1.0, and Settings → About
   shows Feedback with Write a review.
 - **The privacy page** is compared with `docs/PRIVACY.md` before the build goes out, as at every
   release.
 
-## Still to decide
+Two notes Play Console shows on every release, both read on the build rather than assumed
+(2026-12-20), and why each stays:
 
-The owner's, each when its step comes:
-
-- The tags, from Google Play's list.
-- Whether the page shows tablet screenshots.
-- Internal testing first, or straight to the closed test.
-- An email list or a Google Group for the testers.
+- **Edge-to-edge** ("uses deprecated APIs or parameters", "may not display for all users"). The
+  calls it names, `setStatusBarColor` and `setNavigationBarColor`, are inside AndroidX's own
+  `enableEdgeToEdge()`, which uses them on older Android versions only. The newest version of
+  that library, 1.13.1, still has them, so raising it would not clear the note; it stays at the
+  version that ships (`gradle/libs.versions.toml`). The app itself draws edge to edge and keeps
+  its content out of the system bars.
+- **Native code without debug symbols.** The only native code is AndroidX's small
+  `libandroidx.graphics.path.so`, which arrives already stripped: it keeps only the names it
+  exports, which Google Play reads already. There is nothing for a symbols file to carry.
