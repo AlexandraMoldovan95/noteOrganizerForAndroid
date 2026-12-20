@@ -736,7 +736,10 @@ private fun BackupPage(state: AppState, backup: BackupActions) {
     val last = state.settings.opt(Settings.LAST_EXPORT_AT) as? String
     val busy = backup.busy()
     PageColumn {
-        Text(stringResource(R.string.backup_explain), color = palette.subtext, fontSize = 14.sp, modifier = Modifier.padding(bottom = 16.dp))
+        Text(stringResource(R.string.backup_explain), color = palette.subtext, fontSize = 14.sp, modifier = Modifier.padding(bottom = 8.dp))
+        // Said before the button, in the accent: Android tells an app nothing
+        // as it is uninstalled, and the line in About went unseen.
+        Text(stringResource(R.string.backup_uninstall), color = palette.accentText, fontSize = 14.sp, modifier = Modifier.padding(bottom = 16.dp))
         Button(
             onClick = backup.export,
             enabled = busy == null,

@@ -654,6 +654,7 @@
         <item quantity="other">%d notes</item>
     </plurals>
     <string name="backup_explain">One .zip file holding every note, your settings, the attached files, the templates and the Trash. It is the same file the desktop app makes and reads, so it moves a notebook between the two.</string>
+    <string name="backup_uninstall">Uninstalling the app deletes your notes from this phone. Save a backup before you do, and import it after installing again.</string>
     <string name="backup_export">Save a backup</string>
     <string name="backup_where">Your phone asks where to keep it: Google Drive, the phone\'s own files, or any other place it offers.</string>
     <string name="backup_google_title">Android\'s backup to your Google account</string>
