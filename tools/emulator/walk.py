@@ -2377,6 +2377,13 @@ def google_backup(folder):
     check("with the switch on by default, Android's backup takes the app", ok, out[-200:])
     tap("Settings", exact=True, wait=1.2)
     tap("Backup", exact=True, wait=1.2)
+    # Android tells an app nothing as it is uninstalled: the page says it
+    # ahead of time, above the button that keeps the notes.
+    said = not says_soon("Uninstalling the app deletes your notes from this phone", "Save a backup")
+    warning, button = find("Uninstalling the app deletes your notes"), find("Save a backup", exact=True)
+    check("the page says an uninstall deletes the notes, above Save a backup",
+          said and bool(warning and button) and warning[1] < button[1], repr((warning, button)))
+    shot(folder, "88a-backup-uninstall-said", "Uninstalling the app deletes your notes")
     adb("shell", "input", "swipe", "540", "1900", "540", "700", "300")
     time.sleep(1.0)
     check("the page says the switch is on", not says_soon("Android's backup to your Google account",

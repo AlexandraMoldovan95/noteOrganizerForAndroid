@@ -47,6 +47,11 @@ object Welcome {
         "# 🔒 Share and keep safe",
         "- **Share as a code** turns a note into text you can send; whoever has Note Organizer can bring it in.",
         "- **Settings → Backup** saves your whole notebook in one file — the same file the desktop app reads.",
+        // Android tells an app nothing as it is uninstalled, so the warning
+        // comes here and on the Backup page, ahead of time: a tester lost a
+        // notebook that way.
+        "- **Uninstalling the app deletes your notes** from this phone. Save a backup first, " +
+            "and import it after you install again.",
         "- Deleted notes wait in **Settings → Trash**, so a slip can be undone.",
         "",
         "# 🛡 Your privacy",

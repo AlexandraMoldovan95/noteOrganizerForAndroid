@@ -753,6 +753,28 @@ class OrganizingTest {
     }
 
     @Test
+    fun `the welcome note says an uninstall deletes the notes, beside where a backup is saved`() {
+        // Android tells an app nothing as it is uninstalled: said ahead of
+        // time, in bold, under the heading that names Settings → Backup.
+        val note = Welcome.build()
+        val body = note.getString("body")
+        val lines = body.split("\n")
+        val heading = lines.indexOf("🔒 Share and keep safe")
+        assertTrue(heading >= 0)
+        val section = lines.drop(heading + 1).takeWhile { it.isNotEmpty() }
+        val warning = section.single { it.contains("Uninstalling the app deletes your notes") }
+        assertTrue(warning.startsWith("• "))
+        assertTrue(warning.contains("Save a backup first"))
+        assertTrue(section.any { it.contains("Settings → Backup") })
+        val spans = note.getJSONArray("formatting")
+        val cp = body.codePoints().toArray()
+        assertTrue((0 until spans.length()).map { spans.getJSONObject(it) }.any {
+            String(cp, it.getInt("start"), it.getInt("end") - it.getInt("start")) ==
+                "Uninstalling the app deletes your notes"
+        })
+    }
+
+    @Test
     fun `every heading of the welcome note starts with an icon from the emoji block`() {
         // An older symbol such as ✍ was drawn in black and white and
         // narrower, here and on the desktop, so its title started left of
