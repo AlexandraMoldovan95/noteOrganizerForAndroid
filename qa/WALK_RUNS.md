@@ -10,6 +10,22 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For the build tools' update (AGP 9.5.3, Kotlin 2.4.21), on 2026-12-20,
+one run of the debug build of its code: `walk_groups.py` walked all 80
+parts in eight groups, each on an emulator started cold: 684 of 685
+passed. The one was the walk's own, and older than the update:
+`table_bar` typed "|x" into a cell in one burst, and the "x" was lost.
+The cell rewrites a "|" to "/" as it comes, the keyboard's link to the
+field is renewed for the new words, and a letter it sends in those few
+milliseconds goes nowhere. Measured on one emulator, 25 rounds each: a
+letter sent in the same burst as a "|" was lost 6 times in 50 on this
+build and 4 in 50 on 1.1.0's; a letter after one that is not rewritten,
+none in 25 on either. No person types that fast. The walk now types the
+"x" once the "/" is in, as a person's next key comes; measured the same
+way, none lost in 50. The part, walked alone on cold emulators, passed
+all 17 twice, and failed on that check against a build that keeps the
+"|" (the cell split into "Item" and "x").
+
 For 1.1.0, on 2026-12-17, one run of the debug build of its code
 (versionCode 24): `walk_groups.py` walked all 80 parts in eight groups,
 each on an emulator started cold: all 685 passed. The new part,
