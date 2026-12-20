@@ -1,12 +1,16 @@
 [versions]
-agp = "9.4.0"
+agp = "9.5.3"
 coreKtx = "1.10.1"
 junit = "4.13.2"
 junitVersion = "1.1.5"
 espressoCore = "3.5.1"
 lifecycleRuntimeKtx = "2.6.1"
+# Held at the version that ships. 1.13.1 still calls the window methods
+# Play's edge-to-edge note names (setStatusBarColor, setNavigationBarColor,
+# behind version checks), so raising it does not clear the note, and it
+# brings a new library that takes over the Back button.
 activityCompose = "1.8.0"
-kotlin = "2.2.10"
+kotlin = "2.4.21"
 composeBom = "2026.02.01"
 
 [libraries]
