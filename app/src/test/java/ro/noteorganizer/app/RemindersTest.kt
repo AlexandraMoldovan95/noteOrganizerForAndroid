@@ -32,6 +32,23 @@ class RemindersTest {
     ]"""
 
     @Test
+    fun `the Calendar offers the notification while a note is on it, the notification off and the offer not closed`() {
+        // A tester put notes on days and waited for a notification that was
+        // off until turned on, in a Settings page nobody had opened.
+        assertTrue(Reminders.onCalendar(scratch(notes).notes))
+        assertTrue("a repeat alone", Reminders.onCalendar(scratch("""[{"id": 1, "uid": "s", "title": "S",
+            "date": "2026-10-05", "recurrence": {"freq": "weekly", "weekdays": [0]}}]""").notes))
+        assertTrue("a date alone", Reminders.onCalendar(scratch("""[{"id": 2, "uid": "d", "title": "D",
+            "date": "2026-10-23"}]""").notes))
+        assertFalse("neither", Reminders.onCalendar(scratch("""[{"id": 3, "uid": "u", "title": "U", "date": ""}]""").notes))
+        assertTrue(Reminders.offers(JSONObject(), onCalendar = true))
+        assertFalse("nothing on the calendar", Reminders.offers(JSONObject(), onCalendar = false))
+        assertFalse("the notification on", Reminders.offers(JSONObject().put("phone_reminder_notify", true), onCalendar = true))
+        assertFalse("closed", Reminders.offers(JSONObject().put("phone_reminder_offer_closed", true), onCalendar = true))
+        assertTrue("only true closes it", Reminders.offers(JSONObject().put("phone_reminder_offer_closed", "yes"), onCalendar = true))
+    }
+
+    @Test
     fun `a day counts its own notes and each day of a repeat, as the calendar draws them`() {
         assertEquals(1, Reminders.dueOn(notes, "2026-10-23"))
         assertEquals("a Monday of the series", 1, Reminders.dueOn(notes, "2026-10-26"))

@@ -825,6 +825,7 @@ def main():
     dialogs_on_side(folder)
     long_lines(folder)
     kept_aside(folder)
+    reminder_offer(folder)
 
     print()
     if failures:
@@ -8333,6 +8334,64 @@ def our_alarm():
     long after it was cancelled."""
     pending = adb("shell", "dumpsys", "alarm").split("Past-due non-wakeup alarms")[0]
     return re.search(r"Alarm\{[^}]*\b" + re.escape(PACKAGE) + r"\}", pending) is not None
+
+
+def reminder_offer(folder):
+    """The Calendar offers the day's notification, once (a tester put notes
+    on days and waited for a notification that was off until turned on):
+    while a note is on the calendar and the notification is off. Show me
+    opens Settings -> Reminders and closes the offer for good, written to
+    the file; Dismiss closes it, through a restart; with the notification
+    on, or no note on a day, it is not there. Settings' list says
+    "notification" on its Reminders row."""
+    print("\n-- the Calendar offers the notification --")
+    offer = "Want a notification on days that have notes"
+    dated = [{"id": 1, "uid": "ro-dated", "title": "Dentist", "body": "at ten", "date": "2026-10-23",
+              "category": "General", "created": "2026-10-22 09:00:00", "updated": "2026-10-22 09:00:00"}]
+
+    def closed():
+        return (read_file("settings.json") or {}).get("phone_reminder_offer_closed")
+
+    if not seed_inside(dated, {"welcome_offered": True}, "Dentist"):
+        return
+    tap("Calendar", exact=True, wait=1.5)
+    check("a note on a day, the notification off: the Calendar offers it", not says_soon(offer, "Show me"))
+    shot(folder, "140-reminder-offered", offer)
+    tap("Show me", exact=True, wait=1.5)
+    check("Show me opens Settings -> Reminders", not says_soon("Notify me about today's notes"))
+    check_settled("...and closes the offer for good, in the file", closed, lambda value: value is True)
+    back(1.0)
+    check("Settings' list says notification on its Reminders row",
+          not says_soon("A notification on days that have notes"))
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("+ Add note")
+    check("the Calendar offers it no more", find(offer) is None)
+
+    if not seed_inside(dated, {"welcome_offered": True}, "Dentist"):
+        return
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon(offer)
+    tap("Dismiss", exact=True, wait=1.2)
+    check_settled("Dismiss closes it, in the file", closed, lambda value: value is True)
+    check("...and from the screen", find(offer) is None)
+    adb("shell", "am", "force-stop", PACKAGE)
+    start_app()
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("+ Add note")
+    check("...and it stays closed through a restart", find(offer) is None)
+
+    if not seed_inside(dated, {"welcome_offered": True, "phone_reminder_notify": True}, "Dentist"):
+        return
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("+ Add note")
+    check("with the notification on, no offer", find(offer) is None)
+    undated = [dict(dated[0], uid="ro-undated", date="")]
+    if not seed_inside(undated, {"welcome_offered": True}, "Dentist"):
+        return
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("+ Add note")
+    check("with no note on a day, no offer", find(offer) is None)
+    back_to("Search notes")
 
 
 def reminders(folder):

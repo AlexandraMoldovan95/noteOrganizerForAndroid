@@ -152,7 +152,10 @@ private fun Month(state: AppState) {
         if (day.startsWith(monthKey(month))) byDate[day].orEmpty()
         else Days.notesOn(notes, day)
     }
+    val onCalendar = remember(state.revision) { Reminders.onCalendar(state.load.notes) }
+    val offer = Reminders.offers(state.settings, onCalendar)
     LazyColumn(Modifier.fillMaxSize().padding(horizontal = 10.dp)) {
+        if (offer) item(key = "reminder-offer") { ReminderOffer(state) }
         item { MonthGrid(state, byDate) }
         item { DayHeader(state, day) }
         if (dayNotes.isEmpty()) {
@@ -163,6 +166,38 @@ private fun Month(state: AppState) {
         }
         items(dayNotes, key = { (it.opt("id") as? Number)?.toInt() ?: 0 }) { note -> DayRow(state, note, day) }
         item { Spacer(Modifier.height(96.dp)) }
+    }
+}
+
+/**
+ * The day's notification offered, once ([Reminders.offers]): Show me opens
+ * Settings → Reminders, where the switch asks Android as before; either
+ * button closes the offer for good.
+ */
+@Composable
+private fun ReminderOffer(state: AppState) {
+    val palette = LocalPalette.current
+    fun close() = state.putSetting(Reminders.PHONE_OFFER_CLOSED, true)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .padding(top = 6.dp, bottom = 4.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(palette.card)
+            .padding(start = 14.dp, top = 10.dp),
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text("🔔  " + stringResource(R.string.reminder_offer), color = palette.text, fontSize = 13.sp)
+            TextButton(onClick = {
+                close()
+                state.tab = Tab.SETTINGS
+                state.settingsPage = SettingsPage.REMINDERS
+            }) {
+                Text(stringResource(R.string.reminder_offer_show), color = palette.accentText, fontWeight = FontWeight.Medium)
+            }
+        }
+        Text("✕", color = palette.subtext, fontSize = 14.sp,
+             modifier = Modifier.said(R.string.dismiss_said).clickable { close() }.padding(horizontal = 14.dp))
     }
 }
 

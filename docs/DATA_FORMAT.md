@@ -173,13 +173,14 @@ file. The desktop ignores both
 ([why it exists](STATUS.md#androids-own-backup-of-the-apps-data--decided)).
 
 The day's reminder (since 2026-10-23) uses the desktop's own key for its
-bar, and two of the phone's for its notification:
+bar, and three of the phone's for its notification:
 
 | Key | Holds |
 |---|---|
 | `reminder_last_shown` | the desktop's: `"YYYY-MM-DD"`, the day the bar was last shown, written when it shows, so a second start that day shows none |
 | `phone_reminder_notify` | `true` when the notification is on; anything else is off, the default |
 | `phone_reminder_hour` | the hour it comes at, a whole number from 0 to 23; anything else reads as 9 |
+| `phone_reminder_offer_closed` | `true` once the Calendar's offer of the notification is closed, by Show me or Dismiss (since 2026-12-20); anything else, it is offered while a note is on the calendar and the notification is off. The desktop ignores it |
 
 The notification reads `notes_data.json` and `settings.json` with the app
 closed and writes nothing: a file it cannot read gets no notification,
