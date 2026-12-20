@@ -491,10 +491,13 @@ phone can judge (the test plan's case for it).
 ## A large notebook, measured
 
 The largest real notebook seen so far is half a megabyte, the size of the
-thousand generated notes below. The app was measured at that size, at
-five thousand notes and at ten thousand. Scrolling the list, searching
-and opening a note cost about the same at every size. A save is the one
-cost that grows with the notebook, because it writes the whole file.
+thousand generated notes below. The app was measured at that size and
+at five, ten and twenty thousand notes. Scrolling the list and opening a
+note cost the same at every size, and a search a little more at twenty
+thousand. A save is the cost that grows most with the notebook, because
+it writes the whole file. Memory grows with it too, slowly, and stays
+far under the limits Google Play sets
+([below](#google-plays-memory-limits)).
 
 `py -I tools/emulator/big_notebook.py <folder>` reproduces these numbers.
 It generates a notebook from a fixed seed: a few lines of words in each
@@ -502,31 +505,36 @@ note, a checklist on one note in five, a date on one in ten, and
 "cinnamon" in one in a hundred, for the search. It writes the notebook into
 the app on an emulator started cold (Android 17, four cores, 1080 × 2400,
 drawing in software) and reads each cost from the app's own frames and from
-the slow messages on its main thread. Measured on 0.15.2, 23 November 2026:
+the slow messages on its main thread, and the memory from the app's process.
+Measured on 20 December 2026, on 1.1.0's code built with AGP 9.5.3 and
+Kotlin 2.4.21, the debug build:
 
-| | 1,000 notes | 5,000 | 10,000 |
-|---|---|---|---|
-| the notes file | 0.5 MB | 2.3 MB | 4.7 MB |
-| a cold start to the first frame, twice | 3.0 and 3.0 s | 2.9 and 2.8 s | 3.4 and 3.0 s |
-| scrolling, 15 flings: the longest of 120 frames | 36 ms | 48 ms | 51 ms (2 over 50) |
-| a search typed: the longest pause | 0.44 s | 0.27 s | 0.32 s |
-| a note opened: the longest pause | 0.37 s | 0.36 s | 0.28 s |
-| a word typed and saved: the longest pause | 0.13 s | 0.21 s | 0.29 s |
-| memory (PSS) | 87 MB | 89 MB | 105 MB |
+| | 1,000 notes | 5,000 | 10,000 | 20,000 |
+|---|---|---|---|---|
+| the notes file | 0.5 MB | 2.3 MB | 4.6 MB | 9.3 MB |
+| a cold start to the first frame, twice | 2.3 and 2.2 s | 2.5 and 2.5 s | 3.0 and 2.8 s | 3.4 and 3.3 s |
+| scrolling, 15 flings: the longest of 120 frames | 35 ms | 35 ms | 36 ms | 35 ms |
+| a search typed: the longest pause | 0.35 s | 0.30 s | 0.38 s | 0.48 s |
+| a note opened: the longest pause | 0.26 s | 0.27 s | 0.27 s | 0.29 s |
+| a word typed and saved: the longest pause | 0.11 s | 0.25 s | 0.30 s | 0.47 s |
+| memory as Google Play counts it, the highest in the foreground | 117 MB | 119 MB | 143 MB | 152 MB |
+| the same, in the background, 15 s after Home | 102 MB | 110 MB | 118 MB | 135 MB |
+| bitmaps, in the background | 3 kB | 3 kB | 3 kB | 3 kB |
+| memory (PSS) | 85 MB | 99 MB | 106 MB | 131 MB |
 
 - **The list draws only the cards on the screen** (a `LazyColumn`), so
-  scrolling it costs much the same at ten thousand notes as at a
-  thousand: in two runs its longest frame was 36 ms at a thousand, and
-  35 and 51 ms at ten thousand. The search found its notes at every
-  size, and the photographs of the list, the search and the open note,
-  which were looked at, are right at every size.
+  scrolling it costs the same at twenty thousand notes as at a thousand:
+  its longest frame was 35 or 36 ms at every size, none over 50 ms. The
+  search found its notes at every size, and the photographs of the list,
+  the search, the open note and Statistics, which were looked at, are
+  right at every size.
 - **A save writes the whole file**
   ([write to a copy, then to disk](#decision-write-to-a-copy-then-to-disk-then-to-the-screen)),
   on the main thread, so the longest pause after a typed word, its save
-  included, grows with the notebook: 0.13 s at a thousand notes, 0.29 s
-  at ten thousand. In a very large notebook that is a short hitch while
-  typing. No word is lost: the typed word reached the file at every
-  size. The desktop pays the same cost, and its
+  included, grows with the notebook: 0.11 s at a thousand notes, 0.30 s
+  at ten thousand and 0.47 s at twenty thousand. In a very large notebook
+  that is a short hitch while typing. No word is lost: the typed word
+  reached the file at every size. The desktop pays the same cost, and its
   [ROADMAP](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/ROADMAP.md#under-consideration)
   holds the answer, "A save that writes one note".
 - **The numbers compare the sizes with each other.** The emulator draws
@@ -537,9 +545,40 @@ the slow messages on its main thread. Measured on 0.15.2, 23 November 2026:
   0.30 s. Its first start took 5.9 s, most likely the emulator's own work
   just after starting: the script now waits for the emulator to settle
   (`walk.wait_for_boot`), and the same first start took 3.0 s.
-- The first measurement, on 13 November at up to 5,000 notes on an
-  emulator held to two cores, is in
+- **Earlier runs.** On 0.15.2, 23 November 2026, at up to ten thousand
+  notes: a cold start of 2.8 to 3.4 s, the longest frame 36, 48 and 51 ms,
+  the longest pause after a typed word 0.13, 0.21 and 0.29 s, and PSS 87,
+  89 and 105 MB. The first measurement, on 13 November at up to 5,000
+  notes on an emulator held to two cores, is in
   [STATUS](STATUS.md#how-each-part-was-verified).
+
+### Google Play's memory limits
+
+From 15 February 2027 Google Play holds apps to limits on memory, and an
+app over them may be shown less in the store, or shown with a warning
+([the requirement](https://support.google.com/googleplay/android-developer/answer/18852573)).
+It counts the memory a process holds that no file on storage backs, its
+heaps and native allocations, plus what the system keeps of it in swap
+([anonymous RSS + swap](https://developer.android.com/google/play/vitals/memory-usage)),
+on Android 13 and newer, as the daily 90th percentile over seven days.
+The limit depends on how much memory the phone has: below 4 GB there is
+none; on a 4 GB phone it is 2 GB in the foreground and 1 GB in the
+background, and more on larger phones. A second limit holds bitmaps to
+200 MB while the app is not in the foreground, on Android 16 and newer
+([bitmap memory](https://developer.android.com/google/play/vitals/bitmap-memory-usage)).
+
+The app stays far below both. At twenty thousand notes, forty times the
+largest real notebook, its highest in the foreground was 152 MB, under a
+tenth of the strictest limit there (2 GB), and its memory in the
+background 135 MB, about an eighth of the strictest there (1 GB). Its
+bitmaps in the background were 3 kB at every size: it decodes no image,
+and the two pictures it makes, the snapshot that fades one theme into the
+next and a PDF's pages, are let go once used. The highest is one reading
+after each step, so it moves between runs: a first run the same day, by
+a draft of the script, read 181 MB at twenty thousand notes, after a word
+typed and saved. The build measured is the debug one, the only one a
+notebook can be put inside; it holds more than the one Google Play
+delivers. Nothing in the app was changed for the limits.
 
 ## Where this will hurt next
 
