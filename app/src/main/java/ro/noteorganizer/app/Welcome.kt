@@ -42,6 +42,8 @@ object Welcome {
         "# 🗂 Organise",
         "- **Search** at the top looks through all your notes at once.",
         "- **Sort** and **Show** arrange the list. Categories give notes a colour.",
+        "- The **Calendar** shows the days your notes fall on; **Settings → Reminders** can send " +
+            "a notification on those days.",
         "- **Touch and hold** a note to pin it, move it, duplicate it, share it, or select several.",
         "",
         "# 🔒 Share and keep safe",

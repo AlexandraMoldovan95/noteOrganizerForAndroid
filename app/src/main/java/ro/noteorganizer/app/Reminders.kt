@@ -74,6 +74,21 @@ object Reminders {
 
     fun notifies(settings: JSONObject): Boolean = settings.opt(PHONE_NOTIFY) == true
 
+    /** The phone's own: the Calendar's offer of the notification, closed for good. */
+    const val PHONE_OFFER_CLOSED = "phone_reminder_offer_closed"
+
+    /** Whether some note is on the calendar: it has a date, the first day of a repeat included. */
+    fun onCalendar(notes: List<Note>): Boolean = notes.any { it.date.isNotEmpty() }
+
+    /**
+     * Whether the Calendar offers the notification: a note on the calendar,
+     * the notification off, the offer never closed. A tester put notes on
+     * days and waited for a notification that is off until turned on, in a
+     * Settings page nobody had opened.
+     */
+    fun offers(settings: JSONObject, onCalendar: Boolean): Boolean =
+        onCalendar && !notifies(settings) && settings.opt(PHONE_OFFER_CLOSED) != true
+
     /** The hour chosen, or nine: anything but a whole hour of the day reads as the default. */
     fun hour(settings: JSONObject): Int {
         val value = settings.opt(PHONE_HOUR) as? Number ?: return DEFAULT_HOUR

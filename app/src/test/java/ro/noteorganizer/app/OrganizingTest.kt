@@ -775,6 +775,19 @@ class OrganizingTest {
     }
 
     @Test
+    fun `the welcome note says the calendar can notify, and where it is turned on`() {
+        // The notification is off until turned on: a tester waited for one.
+        val body = Welcome.build().getString("body")
+        val lines = body.split("\n")
+        val heading = lines.indexOfFirst { it.endsWith(" Organise") }
+        assertTrue(heading >= 0)
+        val organise = lines.drop(heading + 1).takeWhile { it.isNotEmpty() }
+        val line = organise.single { it.contains("Calendar") }
+        assertTrue(line.startsWith("• "))
+        assertTrue(line.contains("Settings → Reminders can send a notification"))
+    }
+
+    @Test
     fun `every heading of the welcome note starts with an icon from the emoji block`() {
         // An older symbol such as ✍ was drawn in black and white and
         // narrower, here and on the desktop, so its title started left of

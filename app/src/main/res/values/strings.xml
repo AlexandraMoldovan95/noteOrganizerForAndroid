@@ -611,7 +611,9 @@
     <string name="reminder_close">Close the reminder</string>
     <string name="reminder_channel">Today\'s notes</string>
     <string name="settings_reminders">Reminders</string>
-    <string name="settings_reminders_sub">The day\'s notes, when you open the app or at an hour</string>
+    <string name="settings_reminders_sub">A notification on days that have notes, or a bar when you open the app</string>
+    <string name="reminder_offer">Want a notification on days that have notes? It is off until you turn it on.</string>
+    <string name="reminder_offer_show">Show me</string>
     <string name="reminder_bar_explain">When you open the app on a day that has notes, a bar above your notes says how many, once a day. A tap on it opens the day.</string>
     <string name="reminder_notify">Notify me about today\'s notes</string>
     <string name="reminder_notify_sub">A notification at the hour below, even with the app closed, on a day that has notes. It says how many, never their words.</string>
