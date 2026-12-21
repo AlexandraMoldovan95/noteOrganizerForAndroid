@@ -210,8 +210,11 @@
     <string name="restore_kept">It is kept in its turn, so “↩ Restore previous” brings it back.</string>
     <string name="restore_whole_note">This note repeats, and the earlier version is of the whole note — not just the day you are looking at.</string>
     <string name="restore_confirm">Restore</string>
-    <string name="select_to_format">Select text to format it, or tap B, I, U or S for what you type next</string>
-    <string name="pending_on">On for what you type next: %1$s — tap again to stop</string>
+    <string name="select_to_format">Select text to format it, or choose a style for what you type next</string>
+    <string name="pending_on">On for what you type next: %1$s — tap it again, or ✕ for a colour, to stop</string>
+    <string name="pending_text_colour">a text colour</string>
+    <string name="pending_highlight">a highlight</string>
+    <string name="pending_size">size %1$s</string>
     <string name="style_bold">bold</string>
     <string name="style_italic">italic</string>
     <string name="style_underline">underline</string>

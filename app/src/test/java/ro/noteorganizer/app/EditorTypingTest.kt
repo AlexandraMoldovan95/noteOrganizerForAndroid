@@ -76,6 +76,22 @@ class EditorTypingTest {
     }
 
     @Test
+    fun `a colour chosen with nothing selected styles what is typed next, until taken away`() {
+        val model = editor("Hello")
+        model.pendingValues = mapOf("text_color" to "#ff0000")
+        model.type("Hello there", 11)
+        assertEquals(listOf(FormatSpan(5, 11, "text_color", "#ff0000")), model.spans)
+        // ✕ in the colours: what is typed after a space is plain again.
+        model.pendingValues = emptyMap()
+        model.type("Hello there now", 15)
+        assertEquals(listOf(FormatSpan(5, 11, "text_color", "#ff0000")), model.spans)
+        // Read again, the note waits for nothing, as the desktop's load does.
+        model.pendingValues = mapOf("highlight" to "#fff3b0")
+        model.reloadFrom(state.note(1)!!)
+        assertTrue(model.pendingValues.isEmpty())
+    }
+
+    @Test
     fun `a pending style is gone when the note is read again`() {
         val model = editor("Hello")
         model.pending = setOf("italic")

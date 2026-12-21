@@ -231,8 +231,30 @@ class StylingTest {
         assertEquals("italic over bold: both", listOf("0-3:bold", "3-5:bold_italic"),
                      typed("abc", "abcde", 5, listOf(s(0, 3, "bold")), setOf("italic")))
         assertEquals(listOf("0-2:strike", "0-2:underline"), typed("", "ok", 2, emptyList(), setOf("underline", "strike")))
-        assertEquals("a colour is never pending", emptyList<String>(),
+        assertEquals("a colour waits only with its value, never among the on/off keys", emptyList<String>(),
                      typed("", "ok", 2, emptyList(), setOf("text_color")))
+    }
+
+    @Test
+    fun `a colour, highlight, size and face chosen first go on what is typed, the highlight never over a line's end`() {
+        // The desktop's pending colours, size and face (_apply_pending_style_to_typed_char),
+        // its highlight laid without the newline (_tag_add_no_newline).
+        fun chosen(old: String, new: String, caret: Int, values: Map<String, String>,
+                   spans: List<FormatSpan> = emptyList()) =
+            shape(spansAfterTyping(old, new, caret, spans, emptySet(), values))
+        assertEquals(listOf("4-7:text_color=#ff0000"), chosen("say ", "say new", 7, mapOf("text_color" to "#ff0000")))
+        assertEquals("a line's end is never highlighted",
+                     listOf("0-2:highlight=#fff3b0", "3-5:highlight=#fff3b0"),
+                     chosen("", "ab\ncd", 5, mapOf("highlight" to "#fff3b0")))
+        assertEquals("a colour runs on over it", listOf("0-5:text_color=#ff0000"),
+                     chosen("", "ab\ncd", 5, mapOf("text_color" to "#ff0000")))
+        assertEquals(listOf("0-2:font_family=Georgia", "0-2:font_size=20"),
+                     chosen("", "ok", 2, mapOf("font_size" to "20", "font_family" to "Georgia")))
+        assertEquals("typed inside a red run, the colour chosen replaces it there",
+                     listOf("0-2:text_color=#ff0000", "2-4:text_color=#0000ff", "4-6:text_color=#ff0000"),
+                     chosen("abcd", "abXYcd", 4, mapOf("text_color" to "#0000ff"), listOf(s(0, 4, "text_color", "#ff0000"))))
+        assertEquals("an empty value, or a style that takes none, is nothing", emptyList<String>(),
+                     chosen("", "ok", 2, mapOf("text_color" to "", "bold" to "x")))
     }
 
     @Test

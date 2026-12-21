@@ -352,6 +352,9 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
      */
     var pending by mutableStateOf(emptySet<String>())
 
+    /** A colour, highlight, size or face chosen with nothing selected: waiting the same way, until taken away. */
+    var pendingValues by mutableStateOf(emptyMap<String, String>())
+
     /** A line at the foot of the screen, from the editor. */
     fun say(message: String) = state.say(message)
 
@@ -1103,6 +1106,7 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
         // As the desktop clears its pending styles when a note is loaded:
         // a stale one would style the next word typed in the new body.
         pending = emptySet()
+        pendingValues = emptyMap()
         history.clear()
         made.clear()
         newest = null
@@ -1136,7 +1140,8 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
         // A day's own text is plain: once typed in, it carries no styling.
         // Otherwise the letters take styles as the desktop's text box gives
         // them, found from the caret ([spansAfterTyping]).
-        spans = if (day != null) emptyList() else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending)
+        spans = if (day != null) emptyList()
+                else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending, pendingValues)
         // The places and the lines' looks carried through the edit read at
         // the cursor, as the list's path reads Enter ([Editing.proseEdit]).
         follow(next, Editing.proseEdit(segment, typed.text, cursorOf(typed)))
@@ -2639,22 +2644,35 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
     val active = stylesOver(model.spans, from, to)
     var palettePicker by remember { mutableStateOf("") }
 
-    // With nothing selected, B, I, U and S wait for what is typed next.
+    // With nothing selected, B, I, U and S wait for what is typed next, and
+    // so do a colour, a highlight, a size and a face, as on the desktop.
     val waits = !hasSelection && model.day == null
-    fun apply(style: String, colour: String = "") {
+    fun apply(style: String) {
         if (!hasSelection) {
             if (waits && style in PENDING_STYLES) {
                 model.pending = if (style in model.pending) model.pending - style else model.pending + style
             }
             return
         }
-        model.spans = toggleStyle(model.spans, from, to, style, colour)
+        model.spans = toggleStyle(model.spans, from, to, style)
         model.changed()
     }
-    fun on(style: String) = if (hasSelection) style in active else style in model.pending
+    /** A colour, size or face chosen, [value] null for ✕ or Default: over the selection, or waiting. */
+    fun choose(style: String, value: String?) {
+        if (!hasSelection) {
+            if (waits) model.pendingValues = if (value == null) model.pendingValues - style
+                                             else model.pendingValues + (style to value)
+            return
+        }
+        model.spans = if (value == null) clearStyle(model.spans, from, to, style)
+                      else setStyle(model.spans, from, to, style, value)
+        model.changed()
+    }
+    fun on(style: String) = if (hasSelection) style in active else style in model.pending || style in model.pendingValues
+    val picks = hasSelection || waits
 
     Column(Modifier.fillMaxWidth().background(palette.sidebar)) {
-        if ((palettePicker == "size" || palettePicker == "face") && hasSelection) {
+        if ((palettePicker == "size" || palettePicker == "face") && picks) {
             // The desktop's two drop-downs, as a row of choices: Default
             // takes the span away, so the note's own size or face shows.
             val style = if (palettePicker == "size") "font_size" else "font_family"
@@ -2675,16 +2693,14 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(palette.card)
                             .clickable {
-                                model.spans = if (choice == Fonts.DEFAULT) clearStyle(model.spans, from, to, style)
-                                              else setStyle(model.spans, from, to, style, choice)
-                                model.changed()
+                                choose(style, choice.takeIf { it != Fonts.DEFAULT })
                                 palettePicker = ""
                             }
                             .padding(horizontal = 12.dp, vertical = 8.dp),
                     )
                 }
             }
-        } else if (palettePicker.isNotEmpty() && hasSelection) {
+        } else if (palettePicker.isNotEmpty() && picks) {
             val style = if (palettePicker == "text") "text_color" else "highlight"
             val colours = if (palettePicker == "text") Themes.PRESET_NOTE_COLORS else Themes.HIGHLIGHT_COLOR_PALETTE
             Row(
@@ -2699,8 +2715,7 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
                         .clip(RoundedCornerShape(16.dp))
                         .background(palette.inset)
                         .clickable {
-                            model.spans = clearStyle(model.spans, from, to, style)
-                            model.changed()
+                            choose(style, null)
                             palettePicker = ""
                         }
                         .padding(top = 6.dp),
@@ -2717,7 +2732,7 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
                             .clip(RoundedCornerShape(16.dp))
                             .background(hexColor(colour))
                             .semantics { contentDescription = said }
-                            .clickable { apply(style, colour); palettePicker = "" },
+                            .clickable { choose(style, colour); palettePicker = "" },
                     )
                 }
             }
@@ -2727,7 +2742,17 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
         // pressed look says what waits for the next letter.
         val short = LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP
         if (!hasSelection && !short) {
-            val waiting = PENDING_STYLES.filter { it in model.pending }.map { stringResource(styleName(it)) }
+            val waiting = PENDING_STYLES.filter { it in model.pending }.map { stringResource(styleName(it)) } +
+                PENDING_VALUE_STYLES.mapNotNull { style ->
+                    model.pendingValues[style]?.let { value ->
+                        when (style) {
+                            "text_color" -> stringResource(R.string.pending_text_colour)
+                            "highlight" -> stringResource(R.string.pending_highlight)
+                            "font_size" -> stringResource(R.string.pending_size, value)
+                            else -> value
+                        }
+                    }
+                }
             Text(if (waiting.isNotEmpty()) stringResource(R.string.pending_on, waiting.joinToString(", "))
                  else stringResource(R.string.select_to_format),
                  color = if (waiting.isNotEmpty()) palette.accentText else palette.subtext, fontSize = 11.sp,
@@ -2783,24 +2808,25 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
                       said = stringResource(R.string.key_underline), toggle = true) { apply("underline") }
             FormatKey("S", on("strike"), hasSelection || waits, decoration = TextDecoration.LineThrough,
                       said = stringResource(R.string.key_strike), toggle = true) { apply("strike") }
-            FormatKey("A", "text_color" in active, hasSelection, weight = FontWeight.Bold,
+            FormatKey("A", on("text_color"), picks, weight = FontWeight.Bold,
                       said = stringResource(R.string.key_text_colour)) {
                 palettePicker = if (palettePicker == "text") "" else "text"
             }
-            FormatKey("🖍", "highlight" in active, hasSelection, said = stringResource(R.string.key_highlight)) {
+            FormatKey("🖍", on("highlight"), picks, said = stringResource(R.string.key_highlight)) {
                 palettePicker = if (palettePicker == "mark") "" else "mark"
             }
-            FormatKey("Aa", "font_family" in active, hasSelection, weight = FontWeight.Medium,
+            FormatKey("Aa", on("font_family"), picks, weight = FontWeight.Medium,
                       said = stringResource(R.string.key_face)) {
                 palettePicker = if (palettePicker == "face") "" else "face"
             }
             // The size box says the selection's size, as the desktop's does
             // ("Default" for none of its own, or a mix); with nothing selected,
-            // the size the next letter typed will take.
+            // the size the next letter typed will take -- the one waiting first.
             val sizeHere = if (hasSelection) uniformValue(model.spans, from, to, "font_size")
-                           else if (to > 0) uniformValue(model.spans, to - 1, to, "font_size") else null
+                           else model.pendingValues["font_size"]
+                               ?: if (to > 0) uniformValue(model.spans, to - 1, to, "font_size") else null
             val sizeLabel = sizeHere ?: Fonts.DEFAULT
-            FormatKey(sizeLabel, "font_size" in active, hasSelection, weight = FontWeight.Medium,
+            FormatKey(sizeLabel, on("font_size"), picks, weight = FontWeight.Medium,
                       wide = sizeLabel.length > 3, said = stringResource(R.string.size_key_said, sizeLabel)) {
                 palettePicker = if (palettePicker == "size") "" else "size"
             }

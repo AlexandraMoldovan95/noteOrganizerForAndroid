@@ -7374,6 +7374,58 @@ def typing_styles(folder):
                   lambda got: len(got) == 1 and got[0]["start"] == 0 and got[0]["end"] == 30)
     back_to("Search notes")
 
+    # A colour, a highlight and a size chosen with nothing selected wait for
+    # what is typed next, as on the desktop: the highlight never over a
+    # line's end, and ✕ or Default takes each away.
+    if not seed_inside([{"id": 1, "uid": "ts-next", "title": "Next", "body": "Start",
+                         "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}],
+                       {"welcome_offered": True}, "Next"):
+        return
+    open_note("Next")
+    tap("Start", exact=True, wait=0.8)
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+    tap("A", exact=True, wait=0.8)
+    tap("Text colour 1", exact=True, wait=1.0)
+    tap("🖍", exact=True, wait=0.8)
+    tap("Highlight colour 1", exact=True, wait=1.0)
+    check("a colour and a highlight chosen with nothing selected say they wait",
+          not says_soon("On for what you type next: a text colour, a highlight"))
+    type_text(" red")
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(0.6)
+    # With its capital: typed lower case, the keyboard corrects the line's
+    # first word as the next space comes, replacing it -- a road of its own.
+    type_text("Next")
+    for key in ("A", "🖍"):
+        tap(key, exact=True, wait=0.8)
+        tap("✕", exact=True, wait=1.0)
+    type_text(" plain")
+    tap("Default", exact=True, wait=0.8)
+    tap("16", exact=True, wait=1.0)
+    check("a size chosen with nothing selected says it waits, and the size box shows it",
+          not says_soon("On for what you type next: size 16") and find("16", exact=True) is not None)
+    type_text(" big")
+    tap("16", exact=True, wait=0.8)
+    tap("Default", exact=True, wait=1.0)
+    type_text(" end")
+    keyboard_down()
+
+    def next_styles():
+        n = note_by_uid("ts-next") or {}
+        spans = [(s["start"], s["end"], s["style"]) for s in n.get("formatting") or []
+                 if s.get("style") in ("text_color", "highlight", "font_size") and s.get("value")]
+        return n.get("body"), sorted(spans)
+
+    check_settled("a colour, a highlight and a size chosen first go on what is typed next, the highlight never "
+                  "over a line's end, until ✕ or Default",
+                  next_styles,
+                  # In lower case: the keyboard may capitalise the line's first word.
+                  lambda got: (got[0] or "").lower() == "start red\nnext plain big end" and
+                              got[1] == [(5, 9, "highlight"), (5, 14, "text_color"), (10, 14, "highlight"),
+                                         (20, 24, "font_size")])
+    shot(folder, "63b-styles-chosen-first", "plain big end")
+    back_to("Search notes")
+
 
 def comments_paste(folder):
     """A table's row pasted into the comments, which draw no table: left
@@ -8149,7 +8201,7 @@ def editor_corners(folder):
     adb("shell", "input", "tap", str(box[2] - 40), str(int(box[1] + row * 2.5)))
     time.sleep(2.0)
     box, _lines = lines_of_field("a")
-    category, hint = bounds("General"), bounds("Select text to format it, or tap B, I, U or S for what you type next")
+    category, hint = bounds("General"), bounds("Select text to format it, or choose a style for what you type next")
     if box is None or len(category) != 1 or len(hint) != 1:
         fail("the note's text, its category and the format bar are on the screen (%s %s %s)" % (box, category, hint))
         return
