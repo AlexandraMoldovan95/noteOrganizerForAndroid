@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-eight of the hundred and twelve
+**the code**, or in **the design**. Twenty-eight of the hundred and thirteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-21](#a-word-the-keyboard-corrected) | code | Gboard capitalised or corrected a word as the space came by replacing the whole word, and the word lost its bold, colour or highlight: the phone read the replacement as typing over a selection | An edit read off the texts cannot tell who made it; ask the field what it held before it |
 | [2026-11-23](#what-using-the-app-found) | code | The review panel's readers used the app on an emulator for the first time and found eight things on the phone, none losing a note: a "|" turned into "/" in silence, a backup's note in the list and the Trash at once, an Undo that opened a note never open, words for a theme never worn, Save out of sight at the largest letters | A reader of the code finds what it says; a person using the app finds where it is said, and when |
 | [2026-11-13](#a-keyboard-nobody-asked-for-on-android-8) | code | The app says it runs from Android 8.0 and had run on 16 and 17 only; on an 8.0 emulator every start opened the keyboard over the list, the search box given the focus by the system | A version the app says it supports is one it has been run on; a tool written for one system judges that system |
 | [2026-11-13](#the-lows-and-the-second-copy-fixed-before-the-stores) | code | The full reading's lows, fixed before the stores: state kept by an id, an import failing halfway, a day trashed twice, a shared file read on the screen's thread, a name lost behind Home -- and the answers the second copy gave otherwise than the desktop | A low is written down to be fixed, not lived with; ask the first copy the odd questions too |
@@ -139,6 +140,37 @@ Findings still open, and those closed since, are at the
 [end](#still-open).
 
 ---
+
+## A word the keyboard corrected
+
+**2026-12-21.** The walk for styles chosen before typing typed a word
+at a line's start in lower case, turned its colour off and typed a
+space. Gboard capitalised the word as the space came, by replacing the
+whole word, and the word lost its colour and its highlight.
+
+The phone reads an edit from the cursor: what lies between the first
+letter changed and the cursor counts as typed, and letters typed over
+others take nothing of what those wore. That is the desktop's rule for
+typing over a selection, which Tk deletes first. A keyboard's
+correction leaves the same two texts. Where the word's first letter
+stays ("teh" made "the"), the letters glued after it took its styles
+back; where the first letter changes ("next" made "Next"), nothing did.
+It is older than this release and reaches every style: a bold word
+capitalised at a line's start went plain.
+
+What tells the two apart is what the field held before the edit: a
+selection, or a lone cursor. With a lone cursor, letters before it
+replaced are the keyboard's correction, and the new word, up to a space
+typed with it, now wears what the whole old word wore (`typedSpans`,
+`corrected`); typing over a selection keeps the desktop's rule. Two
+other roads read a correction too, and were found to hold already:
+Enter sent with a corrected word in a list (`Paragraphs.corrected`
+compares both ends of the word) and a cell's words, written letter by
+letter compared. Tests now say so for both.
+
+**The lesson:** an edit read off the texts cannot tell who made it.
+When two makers leave the same texts, ask the field what it held before
+-- a cursor or a selection.
 
 ## What using the app found
 

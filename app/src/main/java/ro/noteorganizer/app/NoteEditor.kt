@@ -1121,8 +1121,9 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
      * at a marker takes it away), and the field is given back rewritten: the
      * value to show; null when the text stands as typed. A CR LF pasted in is
      * the one line break the desktop's paste puts in ([Editing.breaksCame]).
+     * [caretOnly]: the field held a cursor, not a selection, before the edit.
      */
-    fun typeInto(segment: Editing.Segment, given: TextFieldValue, index: Int): TextFieldValue? {
+    fun typeInto(segment: Editing.Segment, given: TextFieldValue, index: Int, caretOnly: Boolean = false): TextFieldValue? {
         val broken = Editing.breaksCame(segment.text, given.text, given.selection.end.takeIf { given.selection.collapsed })
         val typed = if (broken == null) given else TextFieldValue(broken.first, TextRange(broken.second))
         val next = Editing.replaceProse(body, segment, typed.text)
@@ -1141,7 +1142,7 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
         // Otherwise the letters take styles as the desktop's text box gives
         // them, found from the caret ([spansAfterTyping]).
         spans = if (day != null) emptyList()
-                else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending, pendingValues)
+                else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending, pendingValues, caretOnly)
         // The places and the lines' looks carried through the edit read at
         // the cursor, as the list's path reads Enter ([Editing.proseEdit]).
         follow(next, Editing.proseEdit(segment, typed.text, cursorOf(typed)))
@@ -2378,7 +2379,7 @@ private fun ProseField(
             if (next.selection != value.selection) pressedAt = null
             // A keystroke that meant a list operation comes back rewritten;
             // a tap past a line's end, put back on that line.
-            val shown = (if (next.text != segment.text) model.typeInto(segment, next, index) else null)
+            val shown = (if (next.text != segment.text) model.typeInto(segment, next, index, value.selection.collapsed) else null)
                 ?: if (pressed != null && next.text == value.text) tapLanding(next, pressed, layout) else next
             following.typed(value.text, shown.text, shown.selection.end)
             model.focus = index

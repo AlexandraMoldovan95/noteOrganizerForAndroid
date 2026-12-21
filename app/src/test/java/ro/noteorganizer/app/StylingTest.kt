@@ -221,6 +221,31 @@ class StylingTest {
     }
 
     @Test
+    fun `a word the keyboard corrected before a lone cursor keeps what the whole old one wore`() {
+        // Gboard replaces the word as the space comes; where its first letter
+        // changes ("next" made "Next"), nothing else carried the styles over.
+        fun corrected(old: String, new: String, caret: Int, spans: List<FormatSpan>,
+                      values: Map<String, String> = emptyMap()) =
+            shape(spansAfterTyping(old, new, caret, spans, emptySet(), values, caretOnly = true))
+        assertEquals(listOf("2-6:bold"), corrected("a next", "a Next ", 7, listOf(s(2, 6, "bold"))))
+        assertEquals("the line's first word capitalised, its colour and highlight kept",
+                     listOf("10-14:highlight=#fff3b0", "10-14:text_color=#ff0000"),
+                     corrected("Start red\nnext", "Start red\nNext ", 15,
+                               listOf(s(10, 14, "text_color", "#ff0000"), s(10, 14, "highlight", "#fff3b0"))))
+        assertEquals("the end of a run stays the run's, the space typed after it plain", listOf("0-8:bold"),
+                     corrected("red next", "red Next ", 9, listOf(s(0, 8, "bold"))))
+        assertEquals("its size too", listOf("2-6:font_size=20"),
+                     corrected("a next", "a Next ", 7, listOf(s(2, 6, "font_size", "20"))))
+        assertEquals("a style on part of the word only is not spread over the new one", emptyList<String>(),
+                     corrected("a next", "a Next ", 7, listOf(s(3, 6, "bold"))))
+        assertEquals("a colour waiting goes over it, as on what is typed", listOf("2-7:text_color=#0000ff"),
+                     corrected("a next", "a Next ", 7, listOf(s(2, 6, "text_color", "#ff0000")),
+                               mapOf("text_color" to "#0000ff")))
+        // Over a selection the desktop's rule stands: typed over, the styles go.
+        assertEquals(emptyList<String>(), typed("a next", "a Next ", 7, listOf(s(2, 6, "bold"))))
+    }
+
+    @Test
     fun `an emoji before the caret counts as one`() {
         assertEquals(listOf("0-4:bold"), typed("😀ab", "😀abc", 4, listOf(s(0, 3, "bold"))))
     }

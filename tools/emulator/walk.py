@@ -7426,6 +7426,33 @@ def typing_styles(folder):
     shot(folder, "63b-styles-chosen-first", "plain big end")
     back_to("Search notes")
 
+    # A word the keyboard corrects keeps its style: typed in lower case at a
+    # line's start, it is capitalised as the next space comes, the keyboard
+    # replacing the whole word -- read as typing over a selection, it went
+    # plain (ISSUES_LOG, "A word the keyboard corrected").
+    if not seed_inside([{"id": 1, "uid": "ts-fix", "title": "Fix", "body": "One",
+                         "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}],
+                       {"welcome_offered": True}, "Fix"):
+        return
+    open_note("Fix")
+    tap("One", exact=True, wait=0.8)
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+    adb("shell", "input", "keyevent", "KEYCODE_ENTER")
+    time.sleep(0.6)
+    tap("B", exact=True, wait=0.8)
+    type_text("bold")
+    tap("B", exact=True, wait=0.8)
+    type_text(" after")
+    keyboard_down()
+
+    def fixed():
+        n = note_by_uid("ts-fix") or {}
+        return n.get("body"), sorted((s["start"], s["end"], s["style"]) for s in n.get("formatting") or [])
+
+    check_settled("a word the keyboard capitalised as the space came keeps its bold",
+                  fixed, lambda got: got == ("One\nBold after", [(4, 8, "bold")]))
+    back_to("Search notes")
+
 
 def comments_paste(folder):
     """A table's row pasted into the comments, which draw no table: left

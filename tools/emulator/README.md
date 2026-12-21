@@ -183,7 +183,10 @@ before tapping what was under it.
 And one thing the keyboard does to what is typed: in a field that
 capitalises sentences, `input text` sometimes arrives with a capital at
 the start and sometimes not, run to run. Start such text with its
-capital already, or compare in lower case.
+capital already, or compare in lower case. A word typed in lower case at
+a line's start is capitalised as the next space comes, by replacing the
+whole word: the walk's typing_styles counts on that to check that a
+corrected word keeps its styles.
 
 And one thing it says late: `mInputShown` in `dumpsys input_method`
 stays true for a moment after Back has put the keyboard down, over a
