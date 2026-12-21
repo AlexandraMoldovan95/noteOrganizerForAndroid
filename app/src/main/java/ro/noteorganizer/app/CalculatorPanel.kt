@@ -112,7 +112,7 @@ fun CalculatorPanel(calc: CalculatorState, onInsert: (String) -> Unit, onClose: 
             Display(calc, Modifier.weight(1f))
             val closeSaid = stringResource(R.string.calc_close)
             IconButton(onClick = onClose, modifier = Modifier.semantics { contentDescription = closeSaid }) {
-                Text("✕", fontSize = 18.sp, color = palette.subtext)
+                Mark("✕", 18.dp, palette.subtext)
             }
         }
         KEYS.forEach { row -> KeyRow(row, calc) }

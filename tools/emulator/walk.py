@@ -884,6 +884,7 @@ def main():
     marks_at_largest_letters(folder)
     undo_apart(folder)
     settings_marks(folder)
+    buttons_at_largest_letters(folder)
 
     print()
     if failures:
@@ -8191,6 +8192,15 @@ def mark_lines(*marks):
     return {mark: [box[3] - box[1] for box in bounds(mark)] for mark in marks}
 
 
+def drawn_otherwise(now, then, by):
+    """The marks drawn otherwise now than at 100% ([then]), or not found:
+    [now] and [then] map each mark to its sizes in pixels, [by] the room."""
+    return ["%s %s, at 100%% %s" % (mark, now.get(mark), then.get(mark)) for mark in then
+            if not now.get(mark) or not then.get(mark)
+            or any(abs(a - b) > by for a, b in zip(now[mark], then[mark]))
+            or len(now[mark]) != len(then[mark])]
+
+
 def ink_box(region, rgb, by=60):
     """The size in pixels of what is drawn in [region] over its own ground,
     read at its top left corner: (width, height), or None when nothing is."""
@@ -8728,13 +8738,7 @@ def marks_at_largest_letters(folder):
     table_marks, find_marks = ("＋", "⊞", "⧉", "◐", "≡", "☑", "🗑", "⋯"), ("▴", "▾", "✕", "Aa")
     if not seed_inside(note, {"welcome_offered": True}, "Marked"):
         return
-
-    def same(now, then, by):
-        """The marks drawn otherwise now than at 100%, or not found."""
-        return ["%s %s, at 100%% %s" % (mark, now.get(mark), then.get(mark)) for mark in then
-                if not now.get(mark) or not then.get(mark)
-                or any(abs(a - b) > by for a, b in zip(now[mark], then[mark]))
-                or len(now[mark]) != len(then[mark])]
+    same = drawn_otherwise
 
     # At 100% first: what each mark is, to be again at the largest letters.
     tabs = tab_marks()
@@ -8800,6 +8804,82 @@ def marks_at_largest_letters(folder):
         check("...and the find bar keeps its marks as at 100%, whole", not wrong, repr(wrong))
         shot(folder, "145g-find-largest-letters", "Close find")
         tap("Close find", exact=True, wait=1.0)
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def buttons_at_largest_letters(folder):
+    """At the largest letters a button drawn as a letter -- the editor's
+    ← ↶ ↷, the calendar's ‹ ›, the selection bar's ✕ 📌 🗂 🗑 ⋮, a Settings
+    page's ← -- stays as at 100%, level with its bar: sized as the letters,
+    its line outgrew the button and it stood lower than the rest. And the
+    table bar's words are drawn whole, each shrunk to its eighth of the bar,
+    where they were cut at its end ("Colur", "Delet") (2026-12-21)."""
+    print("\n-- buttons at the largest letters --")
+    note = [{"id": 1, "uid": "bl-note", "title": "Buttons", "body": "| x | y |\n| --- | --- |\n| 1 | 2 |",
+             "category": "General", "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    places = (("editor", "the editor's ← ↶ ↷", ("←", "↶", "↷")),
+              ("calendar", "the calendar's ‹ ›", ("‹", "›")),
+              ("selection", "the selection bar's ✕ 📌 🗂 🗑 ⋮", ("✕", "📌", "🗂", "🗑", "⋮")),
+              ("settings", "a Settings page's ←", ("←",)))
+    words = ("Row", "Column", "Merge", "Colour", "Align", "Box", "Delete", "More")
+    if not seed_inside(note, {"welcome_offered": True}, "Buttons"):
+        return
+
+    def read(photos):
+        """Each place's marks, read from the tree, and photographed when asked."""
+        out, marks = {}, dict((name, wanted) for name, _, wanted in places)
+        open_note("Buttons")
+        keyboard_down()
+        out["editor"] = mark_lines(*marks["editor"])
+        if photos:
+            shot(folder, "148-editor-buttons-largest-letters", "Buttons")
+        back_to("Search notes")
+        tap("Calendar", exact=True, wait=1.5)
+        out["calendar"] = mark_lines(*marks["calendar"])
+        if photos:
+            shot(folder, "148b-calendar-arrows-largest-letters", "Calendar")
+        tap("Notes", exact=True, wait=1.2)
+        long_press("Buttons")
+        says_soon("Clear selection")
+        out["selection"] = mark_lines(*marks["selection"])
+        if photos:
+            shot(folder, "148c-selection-bar-largest-letters", "Clear selection")
+        tap("Clear selection", exact=True, wait=1.0)
+        tap("Settings", exact=True, wait=1.2)
+        tap("Your name", exact=True, wait=1.2)
+        out["settings"] = mark_lines(*marks["settings"])
+        if photos:
+            shot(folder, "148d-settings-back-largest-letters", "Your name")
+        back_to("Search notes")
+        return out
+
+    # 4 dp of room: ↶ and ↷ are drawn from a font of their own whose line
+    # reads 2 dp taller at 200%, unseen; sized as the letters, a mark's line
+    # filled its button, 16 dp and more.
+    room = round(4 * int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0)
+    then = read(False)
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        now = read(True)
+        for name, said, _ in places:
+            wrong = drawn_otherwise(now[name], then[name], room)
+            check("at the largest letters %s stand as at 100%%, level with the bar" % said, not wrong, repr(wrong))
+        open_note("Buttons")
+        tap("x", exact=True, wait=1.2)
+        keyboard_down()
+        says_soon("More")
+        cut = []
+        for word in words:
+            boxes = bounds(word)
+            drawn = glyphs_drawn(boxes[0]) if boxes else None
+            if drawn != len(word):
+                cut.append("%s %s, %s letters" % (word, boxes, drawn))
+        check("...and the table bar's words are drawn whole, each in its slot", not cut, repr(cut))
+        shot(folder, "148e-table-bar-words-largest-letters", "More")
     finally:
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         time.sleep(1.5)

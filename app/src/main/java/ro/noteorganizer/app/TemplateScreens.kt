@@ -263,10 +263,10 @@ fun TemplatesPage(state: AppState) {
                 val editSaid = stringResource(R.string.template_edit_title)
                 val deleteSaid = stringResource(R.string.template_delete_title)
                 IconButton(onClick = { open(i) }, modifier = Modifier.semantics { contentDescription = editSaid }) {
-                    Text("✏", fontSize = 16.sp, color = palette.text)
+                    Mark("✏", 16.dp, palette.text)
                 }
                 IconButton(onClick = { deleting = i }, modifier = Modifier.semantics { contentDescription = deleteSaid }) {
-                    Text("🗑", fontSize = 16.sp, color = palette.dangerText)
+                    Mark("🗑", 16.dp, palette.dangerText)
                 }
             }
         }
@@ -563,7 +563,7 @@ private fun TemplateEditor(
         Column(Modifier.fillMaxSize().background(palette.bg).statusBarsPadding().navigationBarsPadding().imePadding()) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = { close() }, modifier = Modifier.said(R.string.close_said)) {
-                    Text("✕", fontSize = 18.sp, color = palette.text)
+                    Mark("✕", 18.dp, palette.text)
                 }
                 Text(stringResource(if (original == null) R.string.template_new_title else R.string.template_edit_title),
                      color = palette.text, fontSize = 18.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))

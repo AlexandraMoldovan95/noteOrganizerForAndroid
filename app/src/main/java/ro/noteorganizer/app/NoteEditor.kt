@@ -1679,7 +1679,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
         val compact = LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP && WindowInsets.isImeVisible
         if (!compact) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { leave() }, modifier = Modifier.said(R.string.back_said)) {
-                Text("←", fontSize = 22.sp, color = palette.text)
+                Mark("←", 22.dp, palette.text)
             }
             // Beside the list or the calendar: « puts it aside for a wider
             // note, » brings it back (asked for on the owner's phone).
@@ -1691,7 +1691,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 })
                 IconButton(onClick = { state.listAside = !aside },
                            modifier = Modifier.semantics { contentDescription = asideSaid }) {
-                    Text(if (aside) "»" else "«", fontSize = 22.sp, color = palette.text)
+                    Mark(if (aside) "»" else "«", 22.dp, palette.text)
                 }
             }
             // Undo and Redo, the desktop's Ctrl+Z and Ctrl+Y: the note's
@@ -1702,11 +1702,11 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
             val redoSaid = stringResource(R.string.redo)
             IconButton(enabled = model.canUndo, onClick = { model.undo() },
                        modifier = Modifier.semantics { contentDescription = undoSaid }) {
-                Text("↶", fontSize = 22.sp, color = if (model.canUndo) palette.text else palette.hairline)
+                Mark("↶", 22.dp, if (model.canUndo) palette.text else palette.hairline)
             }
             IconButton(enabled = model.canRedo, onClick = { model.redo() },
                        modifier = Modifier.semantics { contentDescription = redoSaid }) {
-                Text("↷", fontSize = 22.sp, color = if (model.canRedo) palette.text else palette.hairline)
+                Mark("↷", 22.dp, if (model.canRedo) palette.text else palette.hairline)
             }
             // The status takes what the buttons leave, and shortens: measured
             // before them, "Saved for this day only" squeezed ⋮ to a sliver,
@@ -4258,8 +4258,10 @@ private fun BarButton(mark: String, word: String, open: Boolean, modifier: Modif
         Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) {
             Mark(mark, 18.dp, if (danger) warning else palette.text)
         }
-        Text(word, fontSize = 11.sp, color = if (danger) warning else palette.subtextOn(open), maxLines = 1,
-             softWrap = false)
+        // Shrunk to its eighth of the bar, where at the largest letters it
+        // was cut at the slot's end ("Colur", "Delet").
+        OneLine(word, color = if (danger) warning else palette.subtextOn(open),
+                look = androidx.compose.ui.text.TextStyle(fontSize = 11.sp))
     }
 }
 
