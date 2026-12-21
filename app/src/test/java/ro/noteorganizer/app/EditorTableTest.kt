@@ -135,6 +135,19 @@ class EditorTableTest {
     }
 
     @Test
+    fun `a word the keyboard corrected in a cell keeps its bold`() {
+        // A cell's words are written letter by letter compared, so the bold
+        // stays on the word (ISSUES_LOG, "A word the keyboard corrected").
+        val body = "Plan\n| Day | Task |\n| --- | --- |\n| Mon | teh |"
+        val model = editor(body)
+        val teh = body.indexOf("teh")
+        model.spans = listOf(FormatSpan(teh, teh + 3, "bold"))
+        model.changed()
+        model.typeInCell(2, 1, "the", 3)
+        assertEquals(listOf("the"), model.spans.map { model.styled(it) })
+    }
+
+    @Test
     fun `a table or an answer put in where a styled run starts leaves it as it was, as the desktop's insert`() {
         // Read off the texts, a run starting where the table went in grew
         // over the whole table, and one starting on the line after an

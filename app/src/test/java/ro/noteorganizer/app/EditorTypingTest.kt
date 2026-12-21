@@ -31,8 +31,8 @@ class EditorTypingTest {
     }
 
     /** [text] typed so the field holds [now], its caret after the last letter typed, at [caret]. */
-    private fun EditorModel.type(now: String, caret: Int) {
-        typeInto(Editing.segments(body).first(), TextFieldValue(now, TextRange(caret)), 0)
+    private fun EditorModel.type(now: String, caret: Int, caretOnly: Boolean = false) {
+        typeInto(Editing.segments(body).first(), TextFieldValue(now, TextRange(caret)), 0, caretOnly)
     }
 
     /** The editor's paste of [plain] (and [html]) over [from, to): what the menu's Paste does. */
@@ -89,6 +89,26 @@ class EditorTypingTest {
         model.pendingValues = mapOf("highlight" to "#fff3b0")
         model.reloadFrom(state.note(1)!!)
         assertTrue(model.pendingValues.isEmpty())
+    }
+
+    @Test
+    fun `a word the keyboard corrected keeps its bold, through the editor and in a list's Enter`() {
+        // Gboard replaced the word as the space came, and the bold went: read
+        // as typing over a selection (ISSUES_LOG, "A word the keyboard corrected").
+        val model = editor("Hello. next", """[{"start": 7, "end": 11, "style": "bold"}]""")
+        model.type("Hello. Next ", 12, caretOnly = true)
+        assertEquals("Hello. Next ", model.body)
+        assertEquals(listOf(FormatSpan(7, 11, "bold")), model.spans)
+        // Over a selection, as on the desktop, what is typed takes nothing.
+        val over = editor("Hello. next", """[{"start": 7, "end": 11, "style": "bold"}]""")
+        over.type("Hello. Next ", 12)
+        assertEquals(emptyList<FormatSpan>(), over.spans)
+        // Enter sent with the corrected word, in a list: its own road, which
+        // compares both ends of the word, and keeps the bold too.
+        val list = editor("1. meet on monday", """[{"start": 11, "end": 17, "style": "bold"}]""")
+        list.type("1. meet on Monday\n", 18, caretOnly = true)
+        assertEquals("1. meet on Monday\n2. ", list.body)
+        assertEquals(listOf(FormatSpan(11, 17, "bold")), list.spans)
     }
 
     @Test
