@@ -55,6 +55,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.DropdownMenu
@@ -648,25 +649,12 @@ fun NotesScreen(state: AppState, onImportCode: () -> Unit, plusInRail: Boolean =
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.sidebar),
                 )
             } else {
+                // No ⋮: what it held, Import a code and Group by category, is
+                // under the search now, in sight (the owner's call, 2026-12-16).
                 TopAppBar(
                     title = {
                         val name = Settings.username(state.settings)
                         OneLine(if (name.isNotEmpty()) stringResource(R.string.greeting, name) else stringResource(R.string.app_name))
-                    },
-                    actions = {
-                        IconButton(onClick = { moreMenu = true }, modifier = Modifier.said(R.string.more_options_said)) {
-                            Text("⋮", fontSize = 20.sp)
-                        }
-                        DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
-                            DropdownMenuItem(
-                                text = { Text(stringResource(R.string.import_code)) },
-                                onClick = { moreMenu = false; onImportCode() },
-                            )
-                            DropdownMenuItem(
-                                text = { Text((if (grouped) "✓ " else "") + stringResource(R.string.group_by_category)) },
-                                onClick = { moreMenu = false; state.putSetting(Settings.GROUP_BY_CATEGORY, !grouped) },
-                            )
-                        }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(containerColor = palette.bg),
                 )
@@ -717,6 +705,16 @@ fun NotesScreen(state: AppState, onImportCode: () -> Unit, plusInRail: Boolean =
                             )
                         }
                     }
+                }
+            }
+            // Out of the old ⋮, in a row of their own under Sort and Show.
+            if (!selecting) {
+                FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    ActionPill(stringResource(R.string.group_by_category), on = grouped) {
+                        state.putSetting(Settings.GROUP_BY_CATEGORY, !grouped)
+                    }
+                    ActionPill(stringResource(R.string.import_code), mark = "⇩") { onImportCode() }
                 }
             }
 
@@ -1049,6 +1047,30 @@ fun Pill(label: String, onClick: () -> Unit) {
             // Its words, without the arrow's name: "down-pointing small
             // triangle" was read after every choice.
             .semantics { contentDescription = label; role = Role.DropdownList }
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+    )
+}
+
+/**
+ * A pill that does one thing ([mark] before its words), or turns one thing
+ * on and off ([on]: ✓ and a tint while on): no ▾, as it opens no choices.
+ */
+@Composable
+fun ActionPill(label: String, mark: String? = null, on: Boolean? = null, onClick: () -> Unit) {
+    val palette = LocalPalette.current
+    val lit = on == true
+    Text(
+        text = listOfNotNull(if (lit) "✓" else mark, label).joinToString(" "),
+        color = palette.text,
+        fontSize = 13.sp,
+        maxLines = 2,
+        overflow = TextOverflow.Ellipsis,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (lit) palette.calendarHasNotes else palette.card)
+            .then(if (on != null) Modifier.toggleable(value = lit, role = Role.Checkbox, onValueChange = { onClick() })
+                  else Modifier.clickable(onClick = onClick))
+            .semantics { contentDescription = label }
             .padding(horizontal = 12.dp, vertical = 8.dp),
     )
 }

@@ -257,7 +257,7 @@ Grouped by what the app does; when each item arrived is in the
     ([why](ISSUES_LOG.md#widths-in-one-unit-letters-in-another)).
 20. Checklists: add, tick, rename, remove, and **drag to reorder** by the
     ⠿ handle, at once, without a long press first. A checklist, comments and files are added from the note's
-    ⋮ (since 2026-10-23), no longer from links under every note. A note's
+    menu (its ⋮ from 2026-10-23, its ≡ since 1.2.0), no longer from links under every note. A note's
     text, checklist and comments **fold away** under their labels to make
     room for the others, kept while the app runs (since 2026-10-25; the
     desktop has no fold yet).
@@ -267,8 +267,11 @@ Grouped by what the app does; when each item arrived is in the
     handing out a path. **Files attached** from the phone's own picker,
     stored as the desktop stores them, and taken off again after a
     question — the stored file kept while another note still uses it.
-23. Note details: category, date (Android's own calendar), colour, pin,
-    repeat, and the word count with the desktop's reading time.
+23. The note's menu, one ≡ beside Share (since 1.2.0; ⓘ and ⋮ before):
+    its details — category, date (Android's own calendar), colour, pin,
+    repeat — then what can be added, its tools, what can be done with the
+    note, and the word count with the desktop's reading time. The list's
+    Group by category and Import a code are under its search.
 24. **"↩ Restore previous".** When a note carries the desktop's `_prev`
     rescue copy — left by a big deletion, of its words or of its comments
     weighed on their own, by a repeat turned off, or by an update that arrived

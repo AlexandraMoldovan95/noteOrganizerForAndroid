@@ -295,19 +295,31 @@ def tap_last(label, wait=1.0):
 def open_note(title, limit=10.0):
     """Tap a note open and wait for the EDITOR, not for a fixed time. The
     first start after an install is slower, and a step that followed a
-    fixed pause once found itself still on the list -- where "⋮" is the
-    list's own menu, so the note's was never opened. "ⓘ" is drawn by the
-    editor alone."""
+    fixed pause once found itself still on the list -- where the list's own
+    buttons look much the same, so the note's was never opened. "Note menu"
+    is drawn by the editor alone."""
     if not tap(title, wait=0.3):
         return False
     deadline = time.time() + limit
     while time.time() < deadline:
-        if find("ⓘ", exact=True):
+        if find("Note menu", exact=True):
             time.sleep(0.5)
             return True
         time.sleep(0.4)
     fail("open %r: the editor did not appear" % title)
     return False
+
+
+def note_menu(wait=1.2):
+    """The editor's one menu button: opens the sheet of details and actions."""
+    return tap("Note menu", exact=True, wait=wait)
+
+
+def menu_row(label, wait=1.0):
+    """A row of the note's menu sheet, scrolled to if it lies below the fold,
+    then tapped by its words (the emoji beside it is a node of its own)."""
+    seek(lambda: find(label, exact=True))
+    return tap(label, exact=True, wait=wait)
 
 
 def long_press(label):
@@ -826,6 +838,7 @@ def main():
     long_lines(folder)
     kept_aside(folder)
     reminder_offer(folder)
+    note_menu_sheet(folder)
 
     print()
     if failures:
@@ -1150,7 +1163,7 @@ def seeded(folder):
     check("and both open again", find("Knead ten minutes") is not None and find("Drag to move yeast") is not None)
 
     # The details: category, colour.
-    tap("ⓘ", wait=1.2)
+    note_menu()
     shot(folder, "13-details", "Note details", "Category", "Colour")
     tap("Personal ▾")
     tap("Work", exact=True, wait=1.0)
@@ -1212,8 +1225,7 @@ def seeded(folder):
     else:
         back_to("Search notes")
         tap("Notes", exact=True)
-        tap("⋮")
-        tap("Import a code")
+        tap("Import a code", exact=True)
         tap("A code starts with")
         type_long(code)
         tap("Import", exact=True, wait=2.0)
@@ -1222,7 +1234,7 @@ def seeded(folder):
         opened = tap("Open", exact=True, wait=1.5, patience=2.0)
         check("a code the desktop made is read and added", note_by_uid("from-desktop") is not None)
         check("...and the one note that came is offered to open, and opens",
-              opened and find("ⓘ", exact=True) is not None and not says_soon("From the desktop"),
+              opened and find("Note menu", exact=True) is not None and not says_soon("From the desktop"),
               str(screen_says("From the desktop")))
 
     # Trash, from Settings.
@@ -1341,7 +1353,7 @@ def outward(folder):
         adb("shell", "am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain",
             "--es", "android.intent.extra.TEXT", code, "-n", PACKAGE + "/.MainActivity")
         time.sleep(2.5)
-        shot(folder, "18-shared-in", "Import a code", "Import")
+        shot(folder, "18-shared-in", "Paste a code someone sent you", "Import")
         tap("Import", exact=True, wait=2.0)
         check("a code shared from another app is imported", note_by_uid("shared-in") is not None)
 
@@ -1571,7 +1583,7 @@ def calendar(folder):
     # A repeat set from the sheet, on the dated note.
     tap(said(other), wait=1.0)
     open_note("Dentist")
-    tap("ⓘ", wait=1.2)
+    note_menu()
     tap("Does not repeat", wait=1.5)
     tap("Monthly", exact=True, wait=0.8)
     shot(folder, "29-repeat-sheet", "Repeat", "Every month")
@@ -1604,8 +1616,7 @@ def listing(folder):
     tap("Show: 📅 Dated", wait=1.0)
     tap("All", exact=True, wait=1.0)
 
-    tap("⋮", wait=1.0)
-    tap("Group by category", wait=1.5)
+    tap("Group by category", exact=True, wait=1.5)
     shot(folder, "30-grouped", "General", "Work")
     tap("Work", wait=1.2)
     settings = read_file("settings.json") or {}
@@ -1787,7 +1798,7 @@ def large_letters_table(folder):
     back_to("Search notes")
     # ...and the Repeat sheet, its weekly rule at its longest, the same.
     open_note("Sizes")
-    tap("ⓘ", wait=1.2)
+    note_menu()
     tap("Does not repeat", wait=1.5)
     tap("Weekly", exact=True, wait=1.0)
     saves = bounds("Save")
@@ -1882,10 +1893,10 @@ def changes(folder):
     start_app()
     open_note("Welcome to Note Organizer")
 
-    # By the editor's own "ⓘ": on its side the phone keeps the list beside
+    # By the editor's own "Note menu": on its side the phone keeps the list beside
     # the note, and "the list is gone" no longer means "the note is open".
     def still_in_note():
-        return not screen_says("Welcome to Note Organizer", "ⓘ")
+        return not screen_says("Welcome to Note Organizer", "Note menu")
 
     adb("shell", "cmd", "uimode", "night", "yes")
     time.sleep(2.5)
@@ -1956,8 +1967,8 @@ def failed_save(folder):
         keyboard_down()
         back(wait=1.2)
         check("Back keeps the unsaved note open, and offers to leave anyway",
-              not says_soon("ⓘ", "Not saved, so the note stays open", "Leave anyway", "milk eggs"),
-              str(screen_says("ⓘ", "Not saved, so the note stays open", "Leave anyway", "milk eggs")))
+              not says_soon("Note menu", "Not saved, so the note stays open", "Leave anyway", "milk eggs"),
+              str(screen_says("Note menu", "Not saved, so the note stays open", "Leave anyway", "milk eggs")))
         shot(folder, "83-not-saved-stays-open", "Leave anyway")
         writes_fail(False)
         back(wait=1.5)
@@ -2263,7 +2274,7 @@ def code_started_once(folder):
     ended = kill_behind()
     start_app()
     check("ended in the background and opened again, the app does not offer the code again",
-          ended and bool(screen_says("Import a code")) and not says_soon("Already here", "Shared once"),
+          ended and bool(screen_says("Paste a code someone sent you")) and not says_soon("Already here", "Shared once"),
           "ended %s: " % ended + " | ".join(t for t, d, _ in nodes() if t)[:160])
     shot(folder, "87-code-offered-once", "Already here", "Shared once")
     back_to("Search notes")
@@ -2305,8 +2316,8 @@ def blank_note_menu(folder):
         return
     tap("New note", wait=1.5)
     for item, word in (("Duplicate", "Nothing to duplicate yet"), ("Export as file", "Nothing to export yet")):
-        tap("More options", wait=1.0)
-        tap(item, wait=0.5)
+        note_menu(wait=1.0)
+        menu_row(item, wait=0.5)
         missing = says_soon(word)
         # Nothing written is read only once a write would have landed: the
         # editor's autosave waits 800 ms (NoteEditor.kt), here three times over.
@@ -2320,7 +2331,8 @@ def blank_note_menu(folder):
 
 def symbol_labels(folder):
     """The buttons drawn as a symbol say what they do to a screen reader --
-    "+" is New note, "⋮" More options, "🗑" Move to Trash, a checklist row's
+    "+" is New note, the editor's drawn button Note menu, "⋮" (in a
+    selection) More options, "🗑" Move to Trash, a checklist row's
     "✕" Remove ... from the checklist -- where it read the symbol's name or
     nothing. Read from the UI tree's descriptions, which is what TalkBack
     reads; how TalkBack speaks them needs a person with it on."""
@@ -2330,8 +2342,9 @@ def symbol_labels(folder):
                          "checklist": [{"text": "flour", "done": False}]}],
                        {"welcome_offered": True}, "Bread"):
         return
-    missing = screen_says("New note", "More options")
-    check("the list's + and ⋮ are named", not missing, str(missing))
+    missing = screen_says("New note", "Group by category", "Import a code")
+    check("the list's + and its Group and Import pills are named", not missing, str(missing))
+    check("the list, with nothing selected, has no ⋮ left to name", find("More options", exact=True) is None)
     if long_press("Bread"):
         missing = screen_says("Clear selection", "Pin", "Move to category", "Move to Trash", "More options")
         check("the selection bar's symbols are named", not missing, str(missing))
@@ -2341,9 +2354,11 @@ def symbol_labels(folder):
         tap("Clear selection", wait=1.0)
         check("... and the selection is cleared by its ✕", find("Clear selection") is None)
     if open_note("Bread"):
-        missing = screen_says("Back", "Note details", "More options", "Checklist: flour",
+        missing = screen_says("Back", "Note menu", "Checklist: flour",
                               "Remove flour from the checklist")
         check("the editor's symbols and a checklist row's box and ✕ are named", not missing, str(missing))
+        check("the editor has the one Note menu, no separate details or More options",
+              find("Note details", exact=True) is None and find("More options", exact=True) is None)
         # The only row has nowhere to go: no empty menu, a word instead --
         # the empty popup was a dead end for a screen reader.
         tap("Drag to move flour", exact=True, wait=0.3)
@@ -2569,8 +2584,8 @@ def calculator_in_cell(folder):
     ], {"welcome_offered": True}, "Costs"):
         return
     choose_cell("Costs", "120")
-    tap("⋮", exact=True)
-    tap("🧮 Calculator", wait=1.2)
+    note_menu()
+    menu_row("Calculator", wait=1.2)
     keyboard_down()
     for key in ("4", "+", "5", "="):
         tap(key, exact=True, wait=0.3)
@@ -2593,8 +2608,8 @@ def calculator(folder):
          "category": "Personal", "created": "2026-10-15 09:00:00", "updated": "2026-10-15 09:00:00"},
     ], {"welcome_offered": True}, "Trip costs")
     open_note("Trip costs")
-    tap("⋮", exact=True)
-    tap("🧮 Calculator", wait=1.2)
+    note_menu()
+    menu_row("Calculator", wait=1.2)
 
     def press(*keys):
         for key in keys:
@@ -2659,8 +2674,8 @@ def finding(folder):
     open_note("Shopping")
     # Folded before the search: the search opens it, its words being found too.
     tap("CHECKLIST", wait=1.0)
-    tap("⋮", exact=True)
-    tap("🔍 Find in note", wait=1.2)
+    note_menu()
+    menu_row("Find in note", wait=1.2)
     type_text("milk")
     time.sleep(0.8)
     check("two in the prose, two cells, one after the table, the checklist's row, the comments: 1/7",
@@ -2692,8 +2707,8 @@ def finding(folder):
     check("Back closes the bar and leaves the note open",
           not find("0/0", exact=True) and not says_soon("Shopping"),
           " | ".join(t or d for t, d, _ in nodes())[:200])
-    tap("⋮", exact=True)
-    tap("🔍 Find in note", wait=1.2)
+    note_menu()
+    menu_row("Find in note", wait=1.2)
     check("the bar opens again with the last search", not says_soon("milkzzz"))
     back_to("Search notes")
     notes = read_file("notes_data.json") or []
@@ -2738,8 +2753,8 @@ def exporting(folder):
     for fmt, label, ext in (("html", "Web page (.html)", ".html"), ("txt", "Plain text (.txt)", ".txt")):
         earlier = downloads()
         open_note("Trip: day 1/2")
-        tap("⋮", exact=True)
-        tap("💾 Export as file", wait=1.2)
+        note_menu()
+        menu_row("Export as file", wait=1.2)
         tap(label, wait=1.0)
         button = picker_save_button()
         check("the picker offers the desktop's file name (%s)" % fmt, bool(find("Trip_ day 1_2" + ext)),
@@ -2833,8 +2848,8 @@ def templates(folder):
         return read_file("templates.json") or []
 
     open_note("Weekly plan")
-    tap("⋮", exact=True)
-    tap("🧩 Save as template", wait=1.2)
+    note_menu()
+    menu_row("Save as template", wait=1.2)
     check("the name offered is the note's title", bool(find("Weekly plan", exact=True)))
     tap("Save", exact=True, wait=1.5)
     saved = on_disk()
@@ -2853,16 +2868,16 @@ def templates(folder):
             check("the file is already in the shape the desktop keeps", normalize(t) == t, repr(normalize(t)))
 
     # The same name again: asked, never replaced silently.
-    tap("⋮", exact=True)
-    tap("🧩 Save as template", wait=1.2)
+    note_menu()
+    menu_row("Save as template", wait=1.2)
     tap("Save", exact=True, wait=1.2)
     check("a name already taken asks first", not says_soon("Template name taken"))
     tap("Replace", exact=True, wait=1.2)
     check("replaced, still one", len(on_disk()) == 1)
 
     # A new note from it: everything it held, ticks and all.
-    tap("⋮", exact=True)
-    tap("📎 Use template", wait=1.2)
+    note_menu()
+    menu_row("Use template", wait=1.2)
     shot(folder, "38-template-picker", "Use a template")
     tap("🧩  Weekly plan", wait=2.0)
     notes = read_file("notes_data.json") or []
@@ -3424,8 +3439,8 @@ def move_day_keeps_new_item(folder):
     tap("Calendar", exact=True, wait=1.5)
     tap(said(third), wait=1.0)
     open_note("Team meeting")
-    tap("⋮", exact=True)
-    tap("🧮 Calculator", wait=1.2)
+    note_menu()
+    menu_row("Calculator", wait=1.2)
     for key in ("4", "5", "7"):
         tap(key, exact=True, wait=0.3)
     adb("shell", "input", "swipe", "900", "500", "900", "1200", "300")    # back up to the banner
@@ -4022,8 +4037,8 @@ def answers_after_restart(folder):
                            {"welcome_offered": True}, "Bread"):
             return
         open_note("Bread")
-        tap("⋮", exact=True)
-        tap("💾 Export as file", wait=1.2)
+        note_menu()
+        menu_row("Export as file", wait=1.2)
         tap("Web page (.html)", wait=1.0)
         button = picker_save_button()
         ended = end_the_app()
@@ -4037,8 +4052,8 @@ def answers_after_restart(folder):
 
         put_in_downloads("walk-ticket.txt")
         open_note("Bread")
-        tap("⋮", exact=True, wait=1.0)
-        tap("📎 Attach files", exact=True, wait=3.0)
+        note_menu(wait=1.0)
+        menu_row("Attach files", wait=3.0)
         ended = end_the_app()
         tap("walk-ticket.txt", exact=True, wait=1.0, patience=10.0)
         said = not says_soon("1 file attached to “Bread”", within=8.0)
@@ -4050,8 +4065,8 @@ def answers_after_restart(folder):
 
         put_in_downloads("walk-large.bin", "bs=1048576", "count=300")
         open_note("Bread")
-        tap("⋮", exact=True, wait=1.0)
-        tap("📎 Attach files", exact=True, wait=3.0)
+        note_menu(wait=1.0)
+        menu_row("Attach files", wait=3.0)
         if tap("walk-large.bin", exact=True, wait=0.3, patience=10.0):
             adb("shell", "input", "keyevent", "KEYCODE_BACK")
         atts = settle(lambda: (note_by_uid("ar-bread") or {}).get("attachments") or [], lambda a: len(a) == 2,
@@ -4136,7 +4151,7 @@ def code_read_away(folder):
     adb("shell", "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "
         "\"$(cat /data/local/tmp/walk_code.txt)\" -n %s/.MainActivity" % PACKAGE)
     adb("shell", "rm", "-f", "/data/local/tmp/walk_code.txt")
-    says_soon("Import a code", within=10.0)
+    says_soon("Paste a code someone sent you", within=10.0)   # the panel's own words: the list's pill says "Import a code" too
     time.sleep(2.0)
     adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
     adb("logcat", "-c")
@@ -4271,7 +4286,7 @@ def shared_files(folder):
     filler = "a line of a long chat export\n" * 25_000
     put_shared("walk_code_whole.txt", code + "\n" + filler)
     share_file("walk_code_whole.txt")
-    check("a code whole in a long file is offered as any code", not says_soon("Import a code", within=20.0))
+    check("a code whole in a long file is offered as any code", not says_soon("Paste a code someone sent you", within=20.0))
     tap("Import", exact=True, wait=2.0)
     check("...and imported", note_by_uid("walk-long-code") is not None)
     back_to("Search notes")
@@ -4328,8 +4343,7 @@ def dialogs_on_side(folder):
         adb("shell", "wm", "density", "480")
         adb("shell", "settings", "put", "system", "font_scale", "2.0")
         time.sleep(3.0)
-        tap("⋮")
-        tap("Import a code")
+        tap("Import a code", exact=True)
         tap("A code starts with")
         type_text("hello")
         keyboard_down()
@@ -4338,7 +4352,7 @@ def dialogs_on_side(folder):
         said = box_starting("This isn't a Note Organizer share code")
         check("on its side, a code's problem line is brought into sight",
               said is not None and said[3] - said[1] > 20, repr(said))
-        shot(folder, "135-code-problem-on-side", "Import a code")
+        shot(folder, "135-code-problem-on-side", "Paste a code someone sent you")
         tap("Cancel", exact=True)
         turn(0)
         open_note("Plan")
@@ -4706,7 +4720,7 @@ def hidden_from_the_list(folder):
     code = "NOTE1:" + base64.urlsafe_b64encode(zlib.compress(payload.encode("utf-8"), 9)).decode("ascii")
     adb("shell", "am start -a android.intent.action.SEND -t text/plain --es android.intent.extra.TEXT "
         "\"Hi! Here it is: %s Thanks\" -n %s/.MainActivity" % (code, PACKAGE))
-    check("a code shared with words around it is still a code", not says_soon("Import a code", within=10.0))
+    check("a code shared with words around it is still a code", not says_soon("Paste a code someone sent you", within=10.0))
     tap("Cancel", exact=True, wait=1.0)
     back_to("Search notes")
 
@@ -4872,8 +4886,8 @@ def text_the_layout_cannot_break(folder):
 
     # Saved as a template, the row goes whole into it; the template editor
     # opens at once and shows the row as the note does.
-    tap("⋮", exact=True)
-    tap("🧩 Save as template", wait=1.2)
+    note_menu()
+    menu_row("Save as template", wait=1.2)
     tap("Save", exact=True, wait=1.5)
     saved = read_file("templates.json") or []
     check("the template keeps the row whole", bool(saved) and (saved[0].get("checklist") or [{}])[0].get("text") == w)
@@ -4892,9 +4906,10 @@ def text_the_layout_cannot_break(folder):
 
     # Duplicate's bar quotes a 150,000-letter title short.
     open_note("TTTTTTTTTT", limit=30.0)
-    tap("⋮", exact=True)
+    note_menu()
+    seek(lambda: find("Duplicate", exact=True))     # scrolled to before the frames are counted
     adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
-    tap("📄 Duplicate", wait=0.3)
+    tap("Duplicate", exact=True, wait=0.3)
     message = settle(lambda: next((t for t, d, _ in nodes() if t.startswith("Duplicated as")), ""), bool, within=6.0, first=0)
     took = max(frames_since_reset() or [99.0])
     check("Duplicate of a 150,000-letter title says so in a short quote, the screen not held",
@@ -5260,8 +5275,8 @@ def an_ordinary_note_at_its_size(folder):
     def find_in_note(word):
         # The bar opens with the last search: taken out, the new one typed.
         if not find("Close find"):
-            tap("⋮", exact=True)
-            tap("🔍 Find in note", wait=1.2)
+            note_menu()
+            menu_row("Find in note", wait=1.2)
         adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 24)
         type_text(word)
         time.sleep(1.2)
@@ -5353,8 +5368,8 @@ def an_ordinary_note_at_its_size(folder):
           repr(lines[39_999:40_003]))
     # Opened again, the cursor never in it: the calculator does not write out of sight.
     open_note("Past the lines", limit=40.0)
-    tap("⋮", exact=True)
-    tap("🧮 Calculator", wait=1.2)
+    note_menu()
+    menu_row("Calculator", wait=1.2)
     for key in ("1", "+", "1", "="):
         tap(key, exact=True, wait=0.3)
     # The same message on the same screen as the Enter's: held as it is.
@@ -5492,8 +5507,8 @@ def a_rows_own_words(folder):
 
     def find_in_note(word):
         if not find("Close find"):
-            tap("⋮", exact=True)
-            tap("🔍 Find in note", wait=1.2)
+            note_menu()
+            menu_row("Find in note", wait=1.2)
         adb("shell", "input", "keyevent", *["KEYCODE_DEL"] * 24)
         type_text(word)
         time.sleep(1.2)
@@ -5806,7 +5821,7 @@ def days_in_the_note(folder):
 
     # Turned off from the Repeat sheet: the day's own text stays in the note.
     open_note("Gym")
-    tap("ⓘ", wait=1.2)
+    note_menu()
     tap("Every week", wait=1.5)
     tap("Does not repeat", exact=True, wait=0.8)
     tap("Save", exact=True, wait=0.3)
@@ -6160,8 +6175,8 @@ def refusals_and_caps_said(folder):
     keyboard_down()
     back_to("Search notes")
     open_note("Paste source")
-    tap("⋮", exact=True)
-    tap("🧩 Save as template", wait=1.2)
+    note_menu()
+    menu_row("Save as template", wait=1.2)
     tap("Template name", exact=True, wait=0.8)
     keys("CTRL_LEFT", "A")
     keys("CTRL_LEFT", "V")
@@ -6202,7 +6217,7 @@ def refusals_and_caps_said(folder):
     try:
         open_note("Gym")
         turn(1)
-        tap("ⓘ", wait=1.2)
+        note_menu()
         tap("Every week", wait=1.5)
         tap("Does not repeat", exact=True, wait=0.8)
         tap("Save", exact=True, wait=0.3)
@@ -6352,7 +6367,7 @@ def calendar_large_letters(folder):
         # the bottom bar, where "Friday, 13 November 2026" had left it shown.
         seek(lambda: find("Dentist") is not None)
         open_note("Dentist")
-        tap("ⓘ", wait=1.2)
+        note_menu()
         tap("Does not repeat", wait=1.5)
         tap("Weekly", exact=True, wait=0.8)
         # "Weekly" as well: "Su" alone was found in the calendar's "Sun", and
@@ -6497,7 +6512,7 @@ def states_said(folder):
         check("B is said as a checkbox, not ticked", attrs.get("checkable") == "true"
               and attrs.get("checked") == "false", str(attrs)[:200])
         keyboard_down()
-        tap("ⓘ", exact=True, wait=1.2)
+        note_menu()
         said = [d for t, d, _ in nodes() if d.startswith("Colour ") and " of " in d]
         check("a colour swatch says its place and its value", bool(said),
               " | ".join(d for t, d, _ in nodes() if d)[:200])
@@ -6805,7 +6820,7 @@ def arrange_without_drag(folder):
                 adb("shell", "input", "tap", str(at[0]), str(y))
                 time.sleep(1.2)
                 first = not menu_up()
-                if find("ⓘ", exact=True):
+                if find("Note menu", exact=True):
                     back_to("Search notes")
                     continue
                 # Stopped with the gap between two cards under the tap, the
@@ -6815,7 +6830,7 @@ def arrange_without_drag(folder):
                     continue
                 adb("shell", "input", "tap", str(at[0]), str(y))
                 time.sleep(1.2)
-                if find("ⓘ", exact=True):
+                if find("Note menu", exact=True):
                     back_to("Search notes")
                     continue
                 outcome = (first, menu_up())
@@ -6892,12 +6907,12 @@ def attaching(folder):
         return note_by_uid("at-trip") or {}
 
     open_note("Trip")
-    # Adding to a note lives in ⋮ (2026-10-23): under the text, nothing
-    # offers it any more.
-    check("no link under the note offers a checklist, comments or files; ⋮ does",
+    # Adding to a note lives in the note's menu (2026-10-23): under the text,
+    # nothing offers it any more.
+    check("no link under the note offers a checklist, comments or files; the menu does",
           find("+ Attach files") is None and find("+ Add a checklist") is None and find("+ Add comments") is None)
-    tap("⋮", exact=True, wait=1.0)
-    tap("📎 Attach files", exact=True, wait=3.0)
+    note_menu(wait=1.0)
+    menu_row("Attach files", wait=3.0)
     tap("walk-receipt.txt", exact=True, wait=3.0)
     atts = trip().get("attachments") or []
     stored = atts[0].get("stored_as", "") if atts else ""
@@ -6910,16 +6925,16 @@ def attaching(folder):
 
     # The same file picked again is asked about, and No keeps it out; an empty
     # file is attached, and said -- both went in without a word (the panel).
-    tap("⋮", exact=True, wait=1.0)
-    tap("📎 Attach files", exact=True, wait=3.0)
+    note_menu(wait=1.0)
+    menu_row("Attach files", wait=3.0)
     tap("walk-receipt.txt", exact=True, wait=3.0)
     asked = not says_soon("is already attached to this note")
     shot(folder, "50b-already-attached", "Already attached", "Attach again")
     tap_last("No", wait=1.5)
     check("the same file picked again is asked about, and No attaches nothing",
           asked and len(trip().get("attachments") or []) == 1, json.dumps(trip().get("attachments")))
-    tap("⋮", exact=True, wait=1.0)
-    tap("📎 Attach files", exact=True, wait=3.0)
+    note_menu(wait=1.0)
+    menu_row("Attach files", wait=3.0)
     tap("walk-empty.txt", exact=True, wait=3.0)
     unsaid = says_soon("is empty (0 bytes)")
     check("an empty file is attached, and said", not unsaid and len(trip().get("attachments") or []) == 2,
@@ -7542,8 +7557,8 @@ def pasted_tables(folder):
     # holds its two words.
     back_to("Search notes")
     open_note("Pasted into")
-    tap("⋮", exact=True)
-    tap("🧩 Save as template", wait=1.2)
+    note_menu()
+    menu_row("Save as template", wait=1.2)
     tap("Save", exact=True, wait=1.5)
     back_to("Search notes")
 
@@ -8130,23 +8145,27 @@ def editor_corners(folder):
     check_settled("Enter in the title goes on to the note's words, the title one line",
                   note, lambda n: n.get("title") == "Corners" and "z" in (n.get("body") or ""))
     keyboard_down()
-    # From ⋮ (2026-10-23): the checklist shows with the keyboard up in its
+    # From the note's menu (2026-10-23): the checklist shows with the keyboard up in its
     # box, so the words go there with no tap of their own.
-    tap("⋮", exact=True, wait=1.0)
-    tap("☑ Add a checklist", exact=True, wait=1.5)
+    note_menu(wait=1.0)
+    menu_row("Add a checklist", wait=1.5)
     type_text("bags")
     adb("shell", "input", "keyevent", "66")                        # the keyboard's tick
-    check_settled("⋮'s checklist comes with the keyboard in its box, and the tick adds the row, as Add does",
+    check_settled("the menu's checklist comes with the keyboard in its box, and the tick adds the row, as Add does",
                   # Lower case: the field capitalises a row's first word as it likes.
                   lambda: [(i.get("text") or "").lower() for i in note().get("checklist") or []],
                   lambda c: c == ["bags"])
     keyboard_down()
-    tap("⋮", exact=True, wait=1.0)
-    check("...and ⋮ no longer offers the checklist the note now shows", find("☑ Add a checklist") is None
-          and find("💬 Add comments") is not None and find("📎 Attach files") is not None)
-    tap("💬 Add comments", exact=True, wait=1.5)
+    note_menu(wait=1.0)
+    seek(lambda: find("Attach files", exact=True))                # the sheet is taller than the screen
+    check("...and the menu no longer offers the checklist the note now shows", find("Add a checklist", exact=True) is None
+          and find("Add comments", exact=True) is not None and find("Attach files", exact=True) is not None)
+    if find("Add comments", exact=True) is None:
+        adb("shell", "input", "swipe", "900", "700", "900", "1900", "400")      # back up the sheet
+        time.sleep(1.0)
+    tap("Add comments", exact=True, wait=1.5)
     type_text("Packed")
-    check_settled("⋮'s comments come with the cursor in them",
+    check_settled("the menu's comments come with the cursor in them",
                   lambda: note().get("comments"), lambda c: (c or "").lower() == "packed")
     keyboard_down()
     back_to("Search notes")
@@ -8160,8 +8179,8 @@ def editor_corners(folder):
         return
     if not open_note("Long"):
         return
-    tap("⋮", exact=True, wait=1.0)
-    tap("☑ Add a checklist", exact=True, wait=2.5)
+    note_menu(wait=1.0)
+    menu_row("Add a checklist", wait=2.5)
     keyboard, add = bar_frame("ime"), bounds("Add")
     check("in a long note the new row's box and its Add stand whole above the keyboard",
           keyboard is not None and keyboard[0] > 0 and len(add) == 1 and add[0][3] <= keyboard[0],
@@ -8183,12 +8202,12 @@ def editor_corners(folder):
           "Eggs %s, Add %s, the keyboard from %s" % (newest, add, keyboard))
     keyboard_down()
     back_to("Search notes")
-    # A checklist, or comments, asked for from ⋮ on a new note stay through
+    # A checklist, or comments, asked for from the menu on a new note stay through
     # its first save. Kept by the id it gets there, they went, and the words
     # waiting in A new item went out of sight with them.
     tap("+", exact=True, wait=1.5)
-    tap("⋮", exact=True, wait=1.0)
-    tap("☑ Add a checklist", exact=True, wait=1.5)
+    note_menu(wait=1.0)
+    menu_row("Add a checklist", wait=1.5)
     type_text("Mil")
     tap("Title", wait=0.8)
     type_text("Shop")
@@ -8199,8 +8218,8 @@ def editor_corners(folder):
     keyboard_down()
     back_to("Search notes")
     tap("+", exact=True, wait=1.5)
-    tap("⋮", exact=True, wait=1.0)
-    tap("💬 Add comments", exact=True, wait=1.5)
+    note_menu(wait=1.0)
+    menu_row("Add comments", wait=1.5)
     tap("Title", wait=0.8)
     type_text("Trip")
     time.sleep(2.0)
@@ -8415,6 +8434,68 @@ def our_alarm():
     return re.search(r"Alarm\{[^}]*\b" + re.escape(PACKAGE) + r"\}", pending) is not None
 
 
+def note_menu_sheet(folder):
+    """The menus of 1.2.0 (the owner's plan, 2026-12-16): the list's ⋮ gone,
+    Group by category and Import a code under its search; the editor's ⓘ and
+    ⋮ one ≡, its sheet the note's details, then Add, Tools and This note --
+    on a day of a series without Pin, Attach files and Duplicate, with its two
+    deletes; and Find taking the words selected when ≡ was tapped."""
+    print("\n-- the list's pills and the note's menu --")
+    notes = [{"id": 1, "uid": "nm-word", "title": "Word", "body": "eggs", "category": "General",
+              "created": "2026-12-20 09:00:00", "updated": "2026-12-20 09:00:00"},
+             {"id": 2, "uid": "nm-gym", "title": "Gym", "body": "legs", "category": "General",
+              "date": "2026-12-07", "recurrence": {"freq": "weekly", "weekdays": [0]},
+              "created": "2026-12-19 09:00:00", "updated": "2026-12-19 09:00:00"}]
+    if not seed_inside(notes, {"welcome_offered": True}, "Word"):
+        return
+
+    def grouped():
+        return (read_file("settings.json") or {}).get("group_by_category")
+
+    check("the list has Group by category and Import a code under its search, and no ⋮",
+          find("Group by category", exact=True) is not None and find("Import a code", exact=True) is not None
+          and find("More options", exact=True) is None)
+    shot(folder, "141-list-pills", "Group by category", "Import a code")
+    tap("Group by category", exact=True, wait=1.2)
+    check_settled("Group by category turns grouping on, in the file", grouped, lambda value: value is True)
+    check("...and its pill says so", find("✓ Group by category", exact=True) is not None)
+    tap("Group by category", exact=True, wait=1.2)
+    check_settled("...and off again", grouped, lambda value: value is False)
+
+    open_note("Word")
+    tap("eggs", exact=True, wait=0.8)
+    adb("shell", "input", "keycombination", "113", "29")       # Ctrl+A: the one word selected
+    time.sleep(0.8)
+    note_menu()
+    check("≡ opens the note's details, then Add and Tools", not says_soon("Note details", "Add", "Tools"))
+    shot(folder, "142-note-menu", "Note details", "Add", "Tools")
+    menu_row("Find in note")
+    check("Find takes the words selected as ≡ was tapped", not says_soon("1/1") and len(bounds("eggs")) >= 2,
+          str(bounds("eggs")))
+    keyboard_down()
+    tap("Close find", exact=True, wait=1.0)
+    note_menu()
+    says_soon("Note details")
+    check("...and This note, with Duplicate and Move to Trash, further down",
+          seek(lambda: find("Move to Trash", exact=True)) and find("Duplicate", exact=True) is not None)
+    back_to("Search notes")
+
+    # A day of the series, opened from the calendar.
+    import datetime
+    tap("Calendar", exact=True, wait=1.5)
+    tap(said(datetime.date(2026, 12, 14)), wait=1.0)
+    open_note("Gym")
+    note_menu()
+    says_soon("Note details")
+    seek(lambda: find("Delete the whole series", exact=True))
+    check("on a day of a series: no Pin, Attach files or Duplicate, and its two deletes",
+          find("Pin to top") is None and find("Attach files", exact=True) is None
+          and find("Duplicate", exact=True) is None and find("Delete this day", exact=True) is not None
+          and find("Delete the whole series", exact=True) is not None)
+    shot(folder, "143-day-menu", "Delete this day", "Delete the whole series")
+    back_to("Search notes")
+
+
 def reminder_offer(folder):
     """The Calendar offers the day's notification, once (a tester put notes
     on days and waited for a notification that was off until turned on):
@@ -8581,8 +8662,8 @@ def wide(folder):
     back()
     turn(0)
     open_note("Groceries")
-    tap("⋮", wait=1.0)
-    tap("Find in note", wait=1.0)
+    note_menu(wait=1.0)
+    menu_row("Find in note", wait=1.0)
     type_text("milk")
     turn(1)
     check("an open find bar survives the phone turning", not says_soon("Close find"))
@@ -8601,7 +8682,7 @@ def wide(folder):
     shot(folder, "44-wide-list", "Search notes", "Pick a note")
 
     open_note("Groceries")
-    check("a note opens beside the list, which stays", not says_soon("Search notes", "Plans", "ⓘ"))
+    check("a note opens beside the list, which stays", not says_soon("Search notes", "Plans", "Note menu"))
     # The editor's body, not the card's first words: the last of the two.
     tap_last("milk", wait=0.6)
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
@@ -8620,7 +8701,7 @@ def wide(folder):
     check("...and + keeps off the search box while the keyboard is up, in the rail",
           plus is not None and plus[0] < 300, "the + at %s" % (plus,))
     keyboard_down()
-    shot(folder, "45-wide-note", "Groceries", "milk and eggs", "ⓘ")
+    shot(folder, "45-wide-note", "Groceries", "milk and eggs", "Note menu")
 
     # Pinned from the list while open: the pin must reach the file, and the
     # editor -- which writes every field it holds -- must not put it back.
@@ -8652,8 +8733,8 @@ def wide(folder):
     # built again: its find bar stays open across both.
     # The note's title, measured: the card's own is the one further left.
     narrow = max(bounds("Plans"), default=None)
-    tap_last("⋮", wait=1.0)                                       # the note's; the list has one too
-    tap("Find in note", wait=1.0)
+    note_menu(wait=1.0)                                           # the note's own menu, beside the list
+    menu_row("Find in note", wait=1.0)
     type_text("trip")
     keyboard_down()
     tap("Hide the list", exact=True, wait=1.5)
@@ -8677,8 +8758,8 @@ def wide(folder):
           not says_soon("Search notes", "Hide the list"))
 
     tap("Calendar", exact=True, wait=1.5)
-    check("the note stays open beside the calendar", not says_soon("📋 History", "ⓘ", "trip"))
-    shot(folder, "46-wide-calendar", "📋 History", "ⓘ")
+    check("the note stays open beside the calendar", not says_soon("📋 History", "Note menu", "trip"))
+    shot(folder, "46-wide-calendar", "📋 History", "Note menu")
     # The month keeps its place while the History is shown, as Settings'
     # list does: scrolled down to the day's notes, then History and back.
     days = bounds("Mon")
@@ -8693,7 +8774,7 @@ def wide(folder):
           and len(header) == 1 and len(again) == 1 and abs(again[0][1] - header[0][1]) <= 8,
           "Mon at %s, then %s; + Add note at %s, after the History %s" % (days, gone, header, again))
     tap("Settings", exact=True, wait=1.5)
-    check("Settings has no note beside it: the note is closed", not says_soon("Your name") and find("ⓘ") is None)
+    check("Settings has no note beside it: the note is closed", not says_soon("Your name") and find("Note menu") is None)
     # Its list keeps its place while a page is open: on its side the list
     # scrolls, and Back from the Trash came back at its top, the row just
     # left below the screen (the owner's phone, 2026-10-23).
@@ -8748,7 +8829,7 @@ def wide(folder):
         time.sleep(2.5)
         tap("Import", exact=True, wait=1.5)
         tap("Update this note", wait=1.5)
-        check("the open note shows the update", not says_soon("milk, from the desktop", "ⓘ"))
+        check("the open note shows the update", not says_soon("milk, from the desktop", "Note menu"))
         tap_last("milk, from the desktop", wait=0.6)
         adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
         type_text(" ok")
@@ -8765,9 +8846,9 @@ def wide(folder):
     open_note("Groceries")
     check("a medium window opens the note in the list's place, beside the rail",
           find("Search notes") is None and find("Settings", exact=True) is not None)
-    shot(folder, "47-medium-note", "milk, from the desktop", "ⓘ")
+    shot(folder, "47-medium-note", "milk, from the desktop", "Note menu")
     tap("Notes", exact=True, wait=1.5)
-    check("the rail leaves the note for the list", not says_soon("Search notes") and find("ⓘ") is None)
+    check("the rail leaves the note for the list", not says_soon("Search notes") and find("Note menu") is None)
     adb("shell", "wm", "size", "reset")
     turn(0)
 
@@ -8838,7 +8919,7 @@ def screen_sizes(folder):
             else:
                 check("...a note opens in the list's place", find("Search notes") is None
                       and not says_soon("milk and eggs"))
-            shot(folder, "81-size-%s-note" % tag, "Groceries", "ⓘ")
+            shot(folder, "81-size-%s-note" % tag, "Groceries", "Note menu")
             back_to("Search notes", "Groceries")
             tap("Calendar", exact=True, wait=1.5)
             sun, mon = settle(lambda: (box_of("Sun"), box_of("Mon")), lambda days: all(days),
@@ -8897,7 +8978,7 @@ def kept_aside(folder):
     unsaid = says_soon("kept as a note of their own", "Show", within=20.0)
     shot(folder, "128-words-kept-aside", "kept as a note of their own")
     tap("Show", exact=True, wait=1.5)
-    unopened = says_soon("Trip (earlier text)", words[:20], "ⓘ")
+    unopened = says_soon("Trip (earlier text)", words[:20], "Note menu")
     check("...said, with a Show that opens the note kept aside", not unsaid and not unopened,
           "missing from the bar %s, from the note Show opened %s" % (unsaid, unopened))
     keyboard_down()
