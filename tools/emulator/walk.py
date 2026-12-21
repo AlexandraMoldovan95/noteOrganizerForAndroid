@@ -883,6 +883,7 @@ def main():
     note_menu_sheet(folder)
     marks_at_largest_letters(folder)
     undo_apart(folder)
+    settings_marks(folder)
 
     print()
     if failures:
@@ -8799,6 +8800,46 @@ def marks_at_largest_letters(folder):
         check("...and the find bar keeps its marks as at 100%, whole", not wrong, repr(wrong))
         shot(folder, "145g-find-largest-letters", "Close find")
         tap("Close find", exact=True, wait=1.0)
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def settings_marks(folder):
+    """Settings' rows show their page's mark in a box, as the note's ≡ menu
+    shows its rows' (the owner's choice, 2026-12-21): each box 34 dp square
+    and whole, read from the screen's pixels in the light theme, the dark
+    one and at the largest letters, and for the eye only -- the tree a
+    screen reader is given holds none of the marks."""
+    print("\n-- the marks in Settings' list --")
+    titles = ("Your name", "Appearance", "Categories", "Templates", "Reminders",
+              "Backup", "Trash", "Duplicates", "Statistics", "About")
+    marks = ("👤", "🎨", "🗂", "🧩", "🔔", "💾", "🗑", "📄", "📊", "ⓘ")
+    note = [{"id": 1, "uid": "sm-note", "title": "Marked", "body": "a line", "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
+
+    def read_through(where, photo, settings):
+        if not seed_inside(note, dict({"welcome_offered": True}, **settings), "Marked"):
+            return
+        tap("Settings", exact=True, wait=1.2)
+        says_soon("Your name", "Appearance")
+        told = [mark for mark in marks if find(mark) is not None]
+        shot(folder, photo, "Your name", "Appearance")
+        wrong, unseen = rows_marked(titles, px)
+        told += [mark for mark in marks if find(mark) is not None and mark not in told]
+        check("%s: every row of Settings shows its mark, 34 dp square and whole" % where,
+              not wrong and not unseen, "wrong %s, unseen %s" % (wrong, unseen))
+        check("%s: ...for the eye only, a screen reader told none of them" % where, not told, repr(told))
+        back_to("Search notes")
+
+    read_through("light", "147-settings-marks", {})
+    read_through("dark", "147b-settings-marks-dark", {"theme": "dark", "phone_theme_follows_phone": False})
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        read_through("at the largest letters", "147c-settings-marks-largest-letters", {})
     finally:
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         time.sleep(1.5)

@@ -54,6 +54,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.TextFieldValue
@@ -145,17 +146,36 @@ private fun SettingsList(state: AppState) {
     val palette = LocalPalette.current
     LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
         items(rows) { (page, title, sub) ->
-            Column(
+            Row(
                 Modifier
                     .fillMaxWidth()
                     .clickable { state.settingsPage = page }
                     .padding(horizontal = 20.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(title), color = palette.text, fontSize = 16.sp)
-                Text(stringResource(sub), color = palette.subtext, fontSize = 13.sp)
+                // For the eye only: a screen reader reads the row's words.
+                Box(Modifier.clearAndSetSemantics { }) { MoreMark(markOf(page)) }
+                Column(Modifier.padding(start = 14.dp)) {
+                    Text(stringResource(title), color = palette.text, fontSize = 16.sp)
+                    Text(stringResource(sub), color = palette.subtext, fontSize = 13.sp)
+                }
             }
         }
     }
+}
+
+/** Each page's mark in Settings' list, in a box, as the note's menu shows its rows'. */
+private fun markOf(page: SettingsPage): String = when (page) {
+    SettingsPage.NAME -> "👤"
+    SettingsPage.APPEARANCE -> "🎨"
+    SettingsPage.CATEGORIES -> "🗂"
+    SettingsPage.TEMPLATES -> "🧩"
+    SettingsPage.REMINDERS -> "🔔"
+    SettingsPage.BACKUP -> "💾"
+    SettingsPage.TRASH -> "🗑"
+    SettingsPage.DUPLICATES -> "📄"
+    SettingsPage.STATS -> "📊"
+    SettingsPage.ABOUT, SettingsPage.LICENSES -> "ⓘ"
 }
 
 @Composable

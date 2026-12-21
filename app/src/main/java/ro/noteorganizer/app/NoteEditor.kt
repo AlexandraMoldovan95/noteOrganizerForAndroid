@@ -4361,8 +4361,9 @@ private fun MenuMark(colour: Color) {
     }
 }
 
+/** A row's mark in its tinted box: the note's menu, the table's More sheet, Settings' list. */
 @Composable
-private fun MoreMark(mark: String) {
+internal fun MoreMark(mark: String) {
     val palette = LocalPalette.current
     Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(palette.calendarHasNotes),
         // The arrows draw small for their size: 20 makes them read, and a
