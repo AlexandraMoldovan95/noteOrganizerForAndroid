@@ -117,6 +117,7 @@ import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -1566,10 +1567,11 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
         focusManager.clearFocus()
     }
     val note = state.note(model.id)
-    var details by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
+    // The words selected as ≡ is tapped, for Find: the sheet takes the focus.
+    var menuPrefill by remember { mutableStateOf<String?>(null) }
     // The checklist and comments: shown when the note has them, or once asked
-    // for from ⋮ (the owner's call), then for this visit even emptied, so a field
+    // for from ≡ (the owner's call), then for this visit even emptied, so a field
     // never goes from under the finger. A visit is key(state.opening), not the id.
     var checklistOpen by remember { mutableStateOf(note?.checklist.orEmpty().isNotEmpty()) }
     var commentsOpen by remember { mutableStateOf(model.comments.isNotEmpty()) }
@@ -1731,60 +1733,43 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 if (model.blank) state.say(nothingYet)
                 else if (model.save(force = model.id == 0)) shareAsk = true
             }, modifier = Modifier.semantics { contentDescription = shareSaid }) { ShareMark(palette.text) }
-            IconButton(onClick = { details = true }, modifier = Modifier.said(R.string.note_details_said)) {
-                Text("ⓘ", fontSize = 20.sp, color = palette.text)
-            }
-            Box {
-                IconButton(onClick = { menu = true }, modifier = Modifier.said(R.string.more_options_said)) {
-                    Text("⋮", fontSize = 20.sp, color = palette.text)
-                }
-                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.find_in_note)) },
-                        onClick = {
-                            menu = false
-                            // Words selected in the note are what is looked for.
-                            Finding.prefill(model.focused?.let { it.text.substring(it.selection.min, it.selection.max) })
-                                ?.let { state.findQuery = it }
-                            // The last search, selected: typing replaces it.
-                            find.field = TextFieldValue(state.findQuery, TextRange(0, state.findQuery.length))
-                            find.index = 0
-                            find.reveal += 1
-                            find.open = true
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.calculator)) },
-                        onClick = {
-                            menu = false
-                            // The note lets go of the keyboard, keeping where its
-                            // cursor was: that is where Insert writes.
-                            focusManager.clearFocus()
-                            calc.open = true
-                        },
-                    )
+            // ⓘ and ⋮ in one: the note's details, and below them all it can
+            // do, in one sheet (the owner's call, 2026-12-16).
+            IconButton(onClick = {
+                menuPrefill = model.focused?.let { it.text.substring(it.selection.min, it.selection.max) }
+                menu = true
+            }, modifier = Modifier.said(R.string.note_menu_said)) { MenuMark(palette.text) }
+            if (menu) DetailsSheet(state, model, note, onDismiss = { menu = false }) {
+                    if (!checklistShown || !commentsShown || day == null) MenuHeading(stringResource(R.string.menu_add))
                     if (!checklistShown) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_checklist)) },
-                            onClick = { menu = false; checklistOpen = true; checklistAsk += 1 },
-                        )
+                        MenuRow(stringResource(R.string.add_checklist)) { menu = false; checklistOpen = true; checklistAsk += 1 }
                     }
                     if (!commentsShown) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.add_comments)) },
-                            onClick = { menu = false; commentsOpen = true; commentsAsk += 1 },
-                        )
+                        MenuRow(stringResource(R.string.add_comments)) { menu = false; commentsOpen = true; commentsAsk += 1 }
                     }
                     // A day of a series adds no files: they are the series'.
                     if (day == null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.attach_files)) },
-                            onClick = { menu = false; attachAsk += 1 },
-                        )
+                        MenuRow(stringResource(R.string.attach_files)) { menu = false; attachAsk += 1 }
                     }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.template_use)) },
-                        onClick = {
+                    MenuHeading(stringResource(R.string.menu_tools))
+                    MenuRow(stringResource(R.string.find_in_note)) {
+                        menu = false
+                        // Words selected in the note are what is looked for.
+                        Finding.prefill(menuPrefill)?.let { state.findQuery = it }
+                        // The last search, selected: typing replaces it.
+                        find.field = TextFieldValue(state.findQuery, TextRange(0, state.findQuery.length))
+                        find.index = 0
+                        find.reveal += 1
+                        find.open = true
+                    }
+                    MenuRow(stringResource(R.string.calculator)) {
+                        menu = false
+                        // The note lets go of the keyboard, keeping where its
+                        // cursor was: that is where Insert writes.
+                        focusManager.clearFocus()
+                        calc.open = true
+                    }
+                    MenuRow(stringResource(R.string.template_use)) {
                             menu = false
                             val templates = Templates.load(state.dir)
                             if (templates.isEmpty()) {
@@ -1795,11 +1780,8 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                                 // starts a new note, it replaces nothing.
                                 if (model.save()) pickTemplate = templates
                             }
-                        },
-                    )
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.template_save_as)) },
-                        onClick = {
+                    }
+                    MenuRow(stringResource(R.string.template_save_as)) {
                             menu = false
                             // Refused (said "Not saved"), the note as saved is not what
                             // the screen shows: no template is made of an older version.
@@ -1823,57 +1805,45 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                             } else {
                                 state.say(templateNothing)
                             }
-                        },
-                    )
+                    }
+                    MenuHeading(stringResource(R.string.menu_this_note))
                     // Not on a day: it copied the whole series, and the calendar
                     // then showed two notes on every one of its days.
                     if (day == null) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_duplicate)) },
-                            onClick = {
-                                menu = false
-                                // A blank new note is not saved to be copied, as
-                                // Share refuses it: forced, it wrote two empty notes.
-                                if (model.id == 0 && model.blank) state.say(duplicateNothing)
-                                else if (model.save(force = model.id == 0)) state.duplicate(model.id)
-                            },
-                        )
-                    }
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.note_export)) },
-                        onClick = {
+                        MenuRow(stringResource(R.string.menu_duplicate)) {
                             menu = false
-                            // The note as saved is what goes out: saved first --
-                            // but a blank new note is not saved to be exported.
-                            if (model.id == 0 && model.blank) state.say(exportNothing)
-                            else if (model.save(force = model.id == 0)) exportAsk = true
-                        },
-                    )
+                            // A blank new note is not saved to be copied, as
+                            // Share refuses it: forced, it wrote two empty notes.
+                            if (model.id == 0 && model.blank) state.say(duplicateNothing)
+                            else if (model.save(force = model.id == 0)) state.duplicate(model.id)
+                        }
+                    }
+                    MenuRow(stringResource(R.string.note_export)) {
+                        menu = false
+                        // The note as saved is what goes out: saved first --
+                        // but a blank new note is not saved to be exported.
+                        if (model.id == 0 && model.blank) state.say(exportNothing)
+                        else if (model.save(force = model.id == 0)) exportAsk = true
+                    }
                     if (day != null) {
                         // A day of a series is deleted on its own, or the series
                         // is: the desktop's two answers, as two entries.
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_day_delete), color = palette.dangerText) },
-                            onClick = { menu = false; if (model.saveStaying()) asking = "day" },
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_series_delete), color = palette.dangerText) },
-                            onClick = { menu = false; if (model.saveStaying()) asking = "series" },
-                        )
+                        MenuRow(stringResource(R.string.menu_day_delete), danger = true) {
+                            menu = false; if (model.saveStaying()) asking = "day"
+                        }
+                        MenuRow(stringResource(R.string.menu_series_delete), danger = true) {
+                            menu = false; if (model.saveStaying()) asking = "series"
+                        }
                     } else {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.menu_trash), color = palette.dangerText) },
-                            onClick = {
-                                menu = false
-                                if (model.id == 0 && model.blank) {
-                                    state.closeNote()
-                                } else if (model.save(force = model.id == 0)) {
-                                    state.trash(listOf(model.id))
-                                }
-                            },
-                        )
+                        MenuRow(stringResource(R.string.menu_trash), danger = true) {
+                            menu = false
+                            if (model.id == 0 && model.blank) {
+                                state.closeNote()
+                            } else if (model.save(force = model.id == 0)) {
+                                state.trash(listOf(model.id))
+                            }
+                        }
                     }
-                }
             }
         }
 
@@ -2042,7 +2012,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 text = listOfNotNull(model.category, Recurrence.showDate(day ?: model.date).ifBlank { null }).joinToString("  ·  "),
                 color = palette.legibleOnCard(model.color.ifEmpty { state.load.categories[model.category] ?: palette.hex.getValue("accent") }),
                 fontSize = 12.sp,
-                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).clickable { details = true },
+                modifier = Modifier.padding(top = 4.dp, bottom = 10.dp).clickable { menuPrefill = null; menu = true },
             )
 
             val segments = remember(model.body) { Editing.segments(model.body) }
@@ -2183,7 +2153,6 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
             state.moveDay(model.id, day, to)
         }) { moving = false }
     }
-    if (details) DetailsSheet(state, model, note, onDismiss = { details = false })
     if (tableAsk) {
         TablePicker(
             onPick = { rows, columns ->
@@ -3011,7 +2980,7 @@ internal fun HiddenRowsLink(hidden: Int, onShow: () -> Unit) {
 /**
  * The checklist, under the text, when [shown]. Ticking, adding, renaming
  * and removing each write at once, as the desktop's do; the handle ⠿ drags
- * a row to another place. [focusAsk] counts the times ⋮ asked for it: the
+ * a row to another place. [focusAsk] counts the times ≡ asked for it: the
  * keyboard then comes up in "A new item…", ready for the first row.
  */
 @OptIn(ExperimentalLayoutApi::class)
@@ -3053,12 +3022,12 @@ private fun ChecklistSection(state: AppState, model: EditorModel, shown: Boolean
     // its place, it would land on another row, or be dropped.
     fun renameWritten(): Boolean = model.writeRename()?.let { state.sayRefused(it); false } ?: true
 
-    // The last ask from ⋮ the box was given: kept while the section is folded,
+    // The last ask from ≡ the box was given: kept while the section is folded,
     // so a section opened again does not raise the keyboard for an old ask.
     var answered by remember { mutableIntStateOf(0) }
     if (!shown) return
     val foldKey = "${model.id}:checklist"
-    // ⋮ asking for the checklist opens it, folded or not.
+    // ≡ asking for the checklist opens it, folded or not.
     LaunchedEffect(focusAsk) { if (focusAsk > answered) state.folded.remove(foldKey) }
     // Shown while a search is open, as the text is: its words are found too.
     val folded = state.folded[foldKey] == true && !finding
@@ -3321,7 +3290,7 @@ private fun ChecklistSection(state: AppState, model: EditorModel, shown: Boolean
                 .padding(12.dp),
         )
     }
-    // Run once the box is there to take it: asked for from ⋮.
+    // Run once the box is there to take it: asked for from ≡.
     LaunchedEffect(focusAsk) {
         if (focusAsk > answered) {
             answered = focusAsk
@@ -3584,14 +3553,14 @@ private fun androidx.compose.foundation.layout.RowScope.ChecklistText(
 
 /**
  * Comments: plain text under the note, saved with it, when [shown]. Asked
- * for from ⋮ ([focusAsk]), the cursor goes into them.
+ * for from ≡ ([focusAsk]), the cursor goes into them.
  */
 @Composable
 private fun CommentsSection(state: AppState, model: EditorModel, shown: Boolean, focusAsk: Int,
                             found: List<Finding.InComments> = emptyList(), current: Finding.InComments? = null,
                             finding: Boolean = false, reveal: Int = 0) {
     val palette = LocalPalette.current
-    // As the checklist's: the last ask from ⋮ answered, kept while folded.
+    // As the checklist's: the last ask from ≡ answered, kept while folded.
     var answered by remember { mutableIntStateOf(0) }
     if (!shown) return
     val foldKey = "${model.id}:comments"
@@ -3654,7 +3623,7 @@ private fun CommentsSection(state: AppState, model: EditorModel, shown: Boolean,
  * The note's attached files, each opened with the phone's own apps, taken
  * off with ✕ -- which asks first, as the desktop does, the stored copy
  * going with it -- and more added from Android's own file picker, which
- * ⋮'s Attach files opens ([pickAsk] counts the times). A day of a series
+ * ≡'s Attach files opens ([pickAsk] counts the times). A day of a series
  * shows the series' files and adds none: they are never a day's.
  */
 @Composable
@@ -3853,7 +3822,8 @@ fun attachAfterReturn(state: AppState, context: android.content.Context, id: Int
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DetailsSheet(state: AppState, model: EditorModel, note: Note?, onDismiss: () -> Unit) {
+private fun DetailsSheet(state: AppState, model: EditorModel, note: Note?, onDismiss: () -> Unit,
+                         actions: @Composable () -> Unit = {}) {
     val palette = LocalPalette.current
     var picking by remember { mutableStateOf(false) }
     var dating by remember { mutableStateOf(false) }
@@ -3910,6 +3880,8 @@ private fun DetailsSheet(state: AppState, model: EditorModel, note: Note?, onDis
                     Switch(checked = model.pinned, onCheckedChange = { model.pinned = it; model.changed() })
                 }
             }
+            // What else it can do, the old ⋮'s, under its details.
+            actions()
             val words = Editing.wordCount(model.body)
             Text(
                 listOf(pluralStringResource(R.plurals.note_words, words, words), Editing.readingTime(words))
@@ -4357,6 +4329,32 @@ private fun TableMoreSheet(model: EditorModel, segment: Editing.Segment, at: Cel
                 }
             }
             MoreRow("🗑", stringResource(R.string.more_delete), danger = true) { onDeleteTable() }
+        }
+    }
+}
+
+/** A row of the note's menu: its label's own mark ("🔍 Find in note") in a box, then its words. */
+@Composable
+private fun MenuRow(label: String, danger: Boolean = false, onClick: () -> Unit) {
+    val mark = label.substringBefore(' ', "")
+    MoreRow(mark.ifEmpty { "•" }, label.substringAfter(' '), danger = danger, onClick = onClick)
+}
+
+/** A group's name in the note's menu sheet, said as a heading. */
+@Composable
+private fun MenuHeading(text: String) {
+    Text(text, color = LocalPalette.current.subtext, fontSize = 13.sp, fontWeight = FontWeight.Medium,
+         modifier = Modifier.padding(top = 18.dp, bottom = 2.dp).semantics { heading() })
+}
+
+/** The note's menu -- three lines, as phones draw a menu -- for the note's top bar. */
+@Composable
+private fun MenuMark(colour: Color) {
+    Canvas(Modifier.size(20.dp)) {
+        val line = size.minDimension * 0.1f
+        for (y in listOf(0.22f, 0.5f, 0.78f)) {
+            drawLine(colour, Offset(size.width * 0.1f, size.height * y), Offset(size.width * 0.9f, size.height * y),
+                     strokeWidth = line, cap = StrokeCap.Round)
         }
     }
 }

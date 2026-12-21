@@ -171,7 +171,7 @@
     <string name="pin">Pin</string>
     <string name="unpin">Unpin</string>
     <string name="duplicate">Duplicate</string>
-    <!-- The editor's ⋮ menu: every entry with its icon, as the desktop's has. -->
+    <!-- The editor's ≡ menu: every entry with its icon, as the desktop's has. -->
     <string name="menu_duplicate">📄 Duplicate</string>
     <string name="menu_trash">🗑 Move to Trash</string>
     <string name="menu_day_delete">🗑 Delete this day</string>
@@ -219,7 +219,7 @@
     <string name="style_italic">italic</string>
     <string name="style_underline">underline</string>
     <string name="style_strike">strikethrough</string>
-    <!-- ⋮'s three ways to add to a note, with the desktop's marks -->
+    <!-- ≡'s three ways to add to a note, with the desktop's marks -->
     <string name="add_checklist">☑ Add a checklist</string>
     <string name="checklist_label">Checklist · %1$d/%2$d</string>
     <string name="checklist_new">A new item…</string>
@@ -242,7 +242,7 @@
     <string name="new_note_said">New note</string>
     <string name="more_options_said">More options</string>
     <string name="back_said">Back</string>
-    <string name="note_details_said">Note details</string>
+    <string name="note_menu_said">Note menu</string>
     <string name="clear_selection_said">Clear selection</string>
     <string name="move_to_category_said">Move to category</string>
     <string name="clear_search_said">Clear search</string>
@@ -303,6 +303,10 @@
     <string name="no_app_opens">No app on this phone opens this kind of file.</string>
     <string name="file_missing">This attached file can\'t be found on the phone.</string>
     <string name="note_details">Note details</string>
+    <!-- The note's menu sheet, under its details: groups of what the old ⋮ held. -->
+    <string name="menu_add">Add</string>
+    <string name="menu_tools">Tools</string>
+    <string name="menu_this_note">This note</string>
     <string name="no_date">No date</string>
     <string name="repeats_note">This note repeats. Its date can be changed, but not cleared: clearing it would delete the repeat too.</string>
     <string name="pin_to_top">📌 Pin to top</string>
@@ -368,7 +372,7 @@
     <string name="text_colour">Text colour %1$d</string>
 
     <!-- Templates: the desktop's words -->
-    <string name="template_use">📎 Use template</string>
+    <string name="template_use">📋 Use template</string>
     <string name="template_save_as">🧩 Save as template</string>
     <string name="template_none">You don\'t have any templates. Write a note and use “🧩 Save as template”, or create one in Settings → Templates.</string>
     <string name="template_unreadable">Your templates file could not be read, so no templates are offered.</string>
