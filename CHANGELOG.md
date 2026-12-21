@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.2.0](#120--2026-12-21--a-guide-and-the-menus-in-sight) | 2026-12-21 | A guide, and the menus in sight |
 | [1.1.0](#110--2026-12-17--what-the-testers-found) | 2026-12-17 | What the testers found |
 | [1.0.0](#100--2026-11-29--the-first-release-on-google-play) | 2026-11-29 | The first release on Google Play |
 | [0.15.2](#0152--2026-11-23--what-using-the-app-found) | 2026-11-23 | What using the app found |
@@ -70,6 +71,56 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.2.0] — 2026-12-21 — A guide, and the menus in sight
+
+The second update on Google Play: what the closed test's testers asked
+for and what the owner chose in the first weeks after the app went
+public. Nothing in the notebook's format changes.
+
+### Added
+
+- **A guide on a new notebook's first start.** Four boxes point, one at
+  a time, at the +, the search and its buttons, the Calendar and
+  Settings; then one at a note's ≡ the first time a note opens, and one
+  at the format bar the first time it shows. Skip, or Back, ends it;
+  Settings → About → Show the guide brings it back. A notebook that was
+  already there does not get it.
+- **Colour, highlight, size and face chosen before typing.** As bold and
+  italic were: chosen with nothing selected, they style what is typed
+  next, and the bar says so.
+- **The Calendar offers the day's notification.** While a note is on the
+  calendar and the notification is off, a bar offers it, once; Show me
+  opens Settings → Reminders, and the Reminders row says notification.
+- **The welcome note and Settings → Backup say an uninstall deletes the
+  notes**, and that a backup file keeps them: Android tells an app
+  nothing as it is uninstalled.
+- **A mark on each Settings row**, in the same box as the note's menu's
+  rows, for the eye only.
+
+### Changed
+
+- **One menu for a note: ≡.** ⓘ and ⋮ are one ≡ beside Share: the note's
+  details, then Add, Tools and This note. The category line under the
+  title opens it too.
+- **Group by category and Import a code are under the search**, where
+  the list's ⋮ kept them out of sight.
+- **Undo stands apart from Back**, so a tap meant for one does not land
+  on the other.
+
+### Fixed
+
+- **A word the keyboard corrects keeps its style.** Gboard capitalising
+  or correcting a word as the space came replaced the whole word, and it
+  lost its bold, colour or highlight.
+- **Marks whole at the largest letters.** The tab bar's ⚙ and ≣, the
+  note's menu's marks, the table's bar and its More sheet's, the find
+  bar's ▴ ▾ ✕ grew with the letters past their boxes and were cut.
+- **Buttons level with their bar at the largest letters**, ← ↶ ↷, the
+  calendar's ‹ ›, the selection bar's, and the table bar's words whole
+  ("Colur", "Merg", "Delet").
 
 ---
 
