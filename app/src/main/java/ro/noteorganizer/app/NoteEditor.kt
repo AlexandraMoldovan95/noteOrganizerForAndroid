@@ -1695,7 +1695,9 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 }
             }
             // Undo and Redo, the desktop's Ctrl+Z and Ctrl+Y: the note's
-            // words and their styling, a step at a time.
+            // words and their styling, a step at a time -- apart from Back,
+            // which a tap meant for Undo could hit (the owner's call, 2026-12-21).
+            Spacer(Modifier.width(24.dp))
             val undoSaid = stringResource(R.string.undo)
             val redoSaid = stringResource(R.string.redo)
             IconButton(enabled = model.canUndo, onClick = { model.undo() },

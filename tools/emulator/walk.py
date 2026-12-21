@@ -882,6 +882,7 @@ def main():
     reminder_offer(folder)
     note_menu_sheet(folder)
     marks_at_largest_letters(folder)
+    undo_apart(folder)
 
     print()
     if failures:
@@ -8168,6 +8169,20 @@ def rows_marked(labels, px, scrolled=False, size=34):
     return wrong, [label for label in labels if label not in judged]
 
 
+def described_box(said):
+    """The box of the node a screen reader is told [said] of, or None."""
+    try:
+        root = ET.fromstring(screen_xml())
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        if node.get("content-desc", "") == said:
+            box = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+            if len(box) == 4:
+                return box
+    return None
+
+
 def mark_lines(*marks):
     """The height of each mark's line on the screen, read from the tree: a
     mark sized as the letters grew with them, and its box, smaller, cut its
@@ -8784,6 +8799,53 @@ def marks_at_largest_letters(folder):
         check("...and the find bar keeps its marks as at 100%, whole", not wrong, repr(wrong))
         shot(folder, "145g-find-largest-letters", "Close find")
         tap("Close find", exact=True, wait=1.0)
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def undo_apart(folder):
+    """Undo stands 24 dp apart from Back -- and on a wide window from «,
+    beside it -- so a tap meant for one does not land on the other (the
+    owner's call, 2026-12-21): read from the buttons' own boxes, upright,
+    on its side beside the list, and at the largest letters."""
+    print("\n-- Undo apart from Back --")
+    note = [{"id": 1, "uid": "ua-note", "title": "Apart", "body": "a line", "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
+    if not seed_inside(note, {"welcome_offered": True}, "Apart"):
+        return
+
+    def room(before):
+        """The room in dp between the button said [before] and Undo, or None."""
+        left, undo = described_box(before), described_box("Undo")
+        return round((undo[0] - left[2]) / px) if left and undo else None
+
+    open_note("Apart")
+    keyboard_down()
+    gap = room("Back")
+    check("Undo stands 24 dp apart from Back", gap is not None and gap >= 23, repr(gap))
+    shot(folder, "146-undo-apart", "Apart")
+    back_to("Search notes")
+    try:
+        turn(1)
+        open_note("Apart")
+        keyboard_down()
+        gap = room("Hide the list")
+        check("...and on its side, 24 dp apart from « beside the list", gap is not None and gap >= 23, repr(gap))
+        shot(folder, "146b-undo-apart-on-side", "Apart")
+        back_to("Search notes")
+    finally:
+        turn(0)
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        open_note("Apart")
+        keyboard_down()
+        gap = room("Back")
+        check("...and at the largest letters too", gap is not None and gap >= 23, repr(gap))
+        shot(folder, "146c-undo-apart-largest-letters", "Apart")
     finally:
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         time.sleep(1.5)
