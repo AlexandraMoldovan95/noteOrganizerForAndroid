@@ -8696,10 +8696,10 @@ def note_menu_sheet(folder):
 
 def marks_at_largest_letters(folder):
     """At the phone's largest letters a mark drawn as a letter in a box of
-    fixed size -- the tab bar's, a menu row's, a share card's, the table
-    bar's and its More sheet's, the find bar's -- stays as at 100%, whole
-    in its box: sized as the letters, it grew past the box, and the box cut
-    it (2026-12-21)."""
+    fixed size -- the tab bar's, a menu row's, the table bar's and its More
+    sheet's, the find bar's -- stays as at 100%, whole in its box: sized as
+    the letters, it grew past the box, and the box cut it (2026-12-21). The
+    Share sheet's cards, whose box is larger, are read whole as well."""
     print("\n-- marks at the largest letters --")
     body = "Bring:\n| x | y |\n| --- | --- |\n| 1 | 2 |"
     note = [{"id": 1, "uid": "ml-note", "title": "Marked", "body": body, "category": "General",

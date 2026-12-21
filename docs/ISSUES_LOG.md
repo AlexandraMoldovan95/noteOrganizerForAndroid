@@ -22,7 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
-| [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the share cards', the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole |
+| [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole, and a sweep by the code's shape is checked against one |
 | [2026-12-21](#a-key-no-finger-presses) | checking | The full walk of the menus of 1.2.0 failed 123 checks; the main cause was a key the walk pressed through adb, which took the phone out of touch mode, so a start gave the list's search the focus, now that ⋮ was gone, and its keyboard covered the bar below | The walk is an input too: read the state its own keys left the phone in before blaming the change |
 | [2026-12-21](#a-word-the-keyboard-corrected) | code | Gboard capitalised or corrected a word as the space came by replacing the whole word, and the word lost its bold, colour or highlight: the phone read the replacement as typing over a selection | An edit read off the texts cannot tell who made it; ask the field what it held before it |
 | [2026-11-23](#what-using-the-app-found) | code | The review panel's readers used the app on an emulator for the first time and found eight things on the phone, none losing a note: a "|" turned into "/" in silence, a backup's note in the list and the Trash at once, an Undo that opened a note never open, words for a theme never worn, Save out of sight at the largest letters | A reader of the code finds what it says; a person using the app finds where it is said, and when |
@@ -152,11 +152,17 @@ phone's largest letters, and every emoji was cut at its box's edges; the
 
 The box is sized in dp, and the mark in it in sp, as words are: at 200%
 the mark was twice its size and the box was not. The same pairing stood
-in four more places, all of them in the published app, 1.1.0: the tab
-bar's ≣ and ⚙, the Share and Export sheets' cards, the table's bar and
-its More sheet, and the find bar's ▴ ▾ ✕ Aa. One walk photograph had
-already shown the tab bar's ⚙ drawn in half at the largest letters
-(31d); its step was about the selection bar, and nobody looked lower.
+in three more places, all of them in the published app, 1.1.0: the tab
+bar's ≣ and ⚙, the table's bar and its More sheet (where ←→ showed only
+←), and the find bar's ▴ ▾ ✕ Aa. One walk photograph had already shown
+the tab bar's ⚙ drawn in half at the largest letters (31d); its step was
+about the selection bar, and nobody looked lower.
+
+The Share and Export sheets' cards pair them too, and were changed with
+the rest at first. A mutant putting their old code back survived, and
+its photograph showed why: their box is larger, and at 200% the mark
+nearly fills it but stays whole. They were left as they were; a sweep
+by the code's shape had counted them, a photograph had not.
 
 A mark is now drawn by one `Mark` (Components.kt), sized in dp as its box
 is, on a line of 24 dp as at 100%; the words beside it still grow with
@@ -170,7 +176,9 @@ bar's words are cut at the end of their slot ("Colur", "Delet").
 
 **The lesson:** a box in dp holding letters in sp is a box the letters
 can outgrow. A photograph at the largest letters is looked at whole, not
-only where its step was written to look.
+only where its step was written to look; and a sweep that finds its
+siblings by the code's shape is checked against a photograph of each
+before it is called a bug.
 
 ---
 
