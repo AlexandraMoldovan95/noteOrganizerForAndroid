@@ -10,6 +10,18 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.2.0, on the night of 2026-12-21, one run of the debug build of
+its code (versionCode 25): `walk_groups.py` walked all 87 parts in nine
+groups, each on an emulator started cold: all 767 passed. The 82 parts
+walked before, in the full run of the menus' branch earlier the same day
+(all 717 passed, not recorded here), gave the same count of checks each;
+the five new ones, `marks_at_largest_letters`, `undo_apart`,
+`settings_marks`, `buttons_at_largest_letters` and `first_run_guide`,
+gave the other 50. Their photographs were looked at: the marks and the
+table bar's words whole at the largest letters, Settings' marks, and the
+guide's boxes in the light theme, the dark one at the largest letters
+and on a phone turned on its side.
+
 For the build tools' update (AGP 9.5.3, Kotlin 2.4.21), on 2026-12-20,
 one run of the debug build of its code: `walk_groups.py` walked all 80
 parts in eight groups, each on an emulator started cold: 684 of 685
