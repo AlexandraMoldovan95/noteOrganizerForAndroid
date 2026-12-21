@@ -407,7 +407,8 @@ Grouped by what the app does; when each item arrived is in the
     Trash and its window, **Statistics** — the desktop's snapshot of the
     notebook — and About: the version, the welcome note, the **privacy
     policy**, and — once the app is on Google Play — **Feedback**, a
-    review there.
+    review there. Each row of the list shows its page's mark in a box,
+    as the note's ≡ menu does, for the eye only (2026-12-21).
 38. The desktop's icon, drawn by the desktop's own code.
 
 ### Underneath

@@ -1679,7 +1679,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
         val compact = LocalConfiguration.current.screenHeightDp < SHORT_SCREEN_DP && WindowInsets.isImeVisible
         if (!compact) Row(Modifier.fillMaxWidth().padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(onClick = { leave() }, modifier = Modifier.said(R.string.back_said)) {
-                Text("←", fontSize = 22.sp, color = palette.text)
+                Mark("←", 22.dp, palette.text)
             }
             // Beside the list or the calendar: « puts it aside for a wider
             // note, » brings it back (asked for on the owner's phone).
@@ -1691,20 +1691,22 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 })
                 IconButton(onClick = { state.listAside = !aside },
                            modifier = Modifier.semantics { contentDescription = asideSaid }) {
-                    Text(if (aside) "»" else "«", fontSize = 22.sp, color = palette.text)
+                    Mark(if (aside) "»" else "«", 22.dp, palette.text)
                 }
             }
             // Undo and Redo, the desktop's Ctrl+Z and Ctrl+Y: the note's
-            // words and their styling, a step at a time.
+            // words and their styling, a step at a time -- apart from Back,
+            // which a tap meant for Undo could hit (the owner's call, 2026-12-21).
+            Spacer(Modifier.width(24.dp))
             val undoSaid = stringResource(R.string.undo)
             val redoSaid = stringResource(R.string.redo)
             IconButton(enabled = model.canUndo, onClick = { model.undo() },
                        modifier = Modifier.semantics { contentDescription = undoSaid }) {
-                Text("↶", fontSize = 22.sp, color = if (model.canUndo) palette.text else palette.hairline)
+                Mark("↶", 22.dp, if (model.canUndo) palette.text else palette.hairline)
             }
             IconButton(enabled = model.canRedo, onClick = { model.redo() },
                        modifier = Modifier.semantics { contentDescription = redoSaid }) {
-                Text("↷", fontSize = 22.sp, color = if (model.canRedo) palette.text else palette.hairline)
+                Mark("↷", 22.dp, if (model.canRedo) palette.text else palette.hairline)
             }
             // The status takes what the buttons leave, and shortens: measured
             // before them, "Saved for this day only" squeezed ⋮ to a sliver,
@@ -4254,10 +4256,12 @@ private fun BarButton(mark: String, word: String, open: Boolean, modifier: Modif
         // The marks' own heights differ ("＋" stands taller than "⊞"): one
         // box for all, so the words beneath sit on one line.
         Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) {
-            Text(mark, fontSize = 18.sp, color = if (danger) warning else palette.text)
+            Mark(mark, 18.dp, if (danger) warning else palette.text)
         }
-        Text(word, fontSize = 11.sp, color = if (danger) warning else palette.subtextOn(open), maxLines = 1,
-             softWrap = false)
+        // Shrunk to its eighth of the bar, where at the largest letters it
+        // was cut at the slot's end ("Colur", "Delet").
+        OneLine(word, color = if (danger) warning else palette.subtextOn(open),
+                look = androidx.compose.ui.text.TextStyle(fontSize = 11.sp))
     }
 }
 
@@ -4359,15 +4363,15 @@ private fun MenuMark(colour: Color) {
     }
 }
 
+/** A row's mark in its tinted box: the note's menu, the table's More sheet, Settings' list. */
 @Composable
-private fun MoreMark(mark: String) {
+internal fun MoreMark(mark: String) {
     val palette = LocalPalette.current
     Box(Modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(palette.calendarHasNotes),
         // The arrows draw small for their size: 20 makes them read, and a
         // pair of them ("←→") takes less, to fit the box.
         contentAlignment = Alignment.Center) {
-        Text(mark, fontSize = if (mark.codePointCount(0, mark.length) > 1) 13.sp else 20.sp, color = palette.text,
-             maxLines = 1, softWrap = false)
+        Mark(mark, if (mark.codePointCount(0, mark.length) > 1) 13.dp else 20.dp, palette.text)
     }
 }
 

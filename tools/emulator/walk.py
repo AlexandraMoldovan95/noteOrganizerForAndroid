@@ -881,6 +881,10 @@ def main():
     kept_aside(folder)
     reminder_offer(folder)
     note_menu_sheet(folder)
+    marks_at_largest_letters(folder)
+    undo_apart(folder)
+    settings_marks(folder)
+    buttons_at_largest_letters(folder)
 
     print()
     if failures:
@@ -8050,6 +8054,180 @@ def tappable_box(label):
     return None
 
 
+def screen_rgb():
+    """The screen's raw pixels, read once: a function (x, y) -> (r, g, b),
+    or None when the capture failed."""
+    raw = adb("exec-out", "screencap", binary=True)
+    if len(raw) < 16:
+        return None
+    w, h = struct.unpack_from("<II", raw, 0)
+    head = len(raw) - w * h * 4
+    if head < 12 or w <= 0 or h <= 0:
+        return None
+
+    def rgb(x, y):
+        x, y = min(max(int(x), 0), w - 1), min(max(int(y), 0), h - 1)
+        at = head + (y * w + x) * 4
+        return raw[at], raw[at + 1], raw[at + 2]
+    return rgb
+
+
+def row_in_sight(label, scrolled):
+    """The box of the tappable row around the words [label], when the whole
+    row is in its scrolling list's sight; None when it is cut at an edge or
+    not there. A cut row's box is cut to the list's edge, so only one that
+    stops short of it is whole -- or, before any scroll, the list's first."""
+    try:
+        root = ET.fromstring(screen_xml())
+    except ET.ParseError:
+        return None
+    parent = {child: node for node in root.iter() for child in node}
+
+    def box(node):
+        found = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+        return found if len(found) == 4 else None
+    for node in root.iter("node"):
+        if node.get("text", "") != label:
+            continue
+        row = node
+        while row is not None and row.get("clickable") != "true":
+            row = parent.get(row)
+        pane = parent.get(row) if row is not None else None
+        while pane is not None and pane.get("scrollable") != "true":
+            pane = parent.get(pane)
+        if row is None or pane is None or box(row) is None or box(pane) is None:
+            return None
+        (_, top, _, bottom), (_, pane_top, _, pane_bottom) = box(row), box(pane)
+        return box(row) if bottom < pane_bottom and (top > pane_top or not scrolled) else None
+    return None
+
+
+def mark_box(label, row, px):
+    """The tinted box drawn before the words [label] in [row], read from the
+    screen's pixels: (width, height) in dp and whether it is whole -- its
+    inner ring its own colour all round, where a mark larger than its box
+    is cut at the box's edges. None when nothing is drawn there."""
+    words, rgb = bounds(label), screen_rgb()
+    if not words or rgb is None:
+        return None
+    left, top, right, bottom = row[0], row[1], words[0][0] - 2, row[3]
+    page = rgb(left + 1, top + 1)
+
+    def far(a, b, by=24):
+        return sum(abs(p - q) for p, q in zip(a, b)) > by
+
+    def widest(points):
+        # The longest run of neighbours: the box, apart from a card's
+        # border, which stands alone a padding away from it.
+        runs = []
+        for point in points:
+            if runs and point - runs[-1][-1] <= 2:
+                runs[-1].append(point)
+            else:
+                runs.append([point])
+        return max(runs, key=len) if runs else []
+    # Inside a card's border above and below, which crosses every column.
+    edge = round(3 * px)
+    xs = widest([x for x in range(left, right)
+                 if any(far(rgb(x, y), page) for y in range(top + edge, bottom - edge, 2))])
+    if not xs:
+        return None
+    x0, x1 = xs[0], xs[-1]
+    ys = widest([y for y in range(top, bottom) if any(far(rgb(x, y), page) for x in range(x0 + 2, x1 - 1, 2))])
+    if not ys:
+        return None
+    y0, y1 = ys[0], ys[-1]
+    inset, corner = round(2 * px), round(11 * px)
+    ring = ([rgb(x, y) for x in range(x0 + corner, x1 - corner) for y in (y0 + inset, y1 - inset)]
+            + [rgb(x, y) for y in range(y0 + corner, y1 - corner) for x in (x0 + inset, x1 - inset)])
+    if not ring:
+        return None
+    counts = {}
+    for colour in ring:
+        counts[tuple(c // 6 for c in colour)] = counts.get(tuple(c // 6 for c in colour), 0) + 1
+    tint = tuple(c * 6 + 3 for c in max(counts, key=counts.get))
+    whole = far(tint, page) and sum(not far(colour, tint, 30) for colour in ring) >= 0.95 * len(ring)
+    return round((x1 - x0 + 1) / px), round((y1 - y0 + 1) / px), whole
+
+
+def rows_marked(labels, px, scrolled=False, size=34):
+    """Each row of a list, scrolled through: the labels whose mark's box is
+    missing, not [size] dp square or cut, and the labels never seen whole."""
+    wrong, judged = [], set()
+    for _ in range(8):
+        for label in labels:
+            row = None if label in judged else row_in_sight(label, scrolled)
+            if row is None:
+                continue
+            judged.add(label)
+            box = mark_box(label, row, px)
+            if box is None or abs(box[0] - size) > 2 or abs(box[1] - size) > 2 or not box[2]:
+                wrong.append("%s %s" % (label, box))
+        if len(judged) == len(labels):
+            break
+        adb("shell", "input", "swipe", "540", "1700", "540", "1000", "500")
+        time.sleep(1.0)
+        scrolled = True
+    return wrong, [label for label in labels if label not in judged]
+
+
+def described_box(said):
+    """The box of the node a screen reader is told [said] of, or None."""
+    try:
+        root = ET.fromstring(screen_xml())
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        if node.get("content-desc", "") == said:
+            box = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+            if len(box) == 4:
+                return box
+    return None
+
+
+def mark_lines(*marks):
+    """The height of each mark's line on the screen, read from the tree: a
+    mark sized as the letters grew with them, and its box, smaller, cut its
+    line to the box's own height."""
+    return {mark: [box[3] - box[1] for box in bounds(mark)] for mark in marks}
+
+
+def drawn_otherwise(now, then, by):
+    """The marks drawn otherwise now than at 100% ([then]), or not found:
+    [now] and [then] map each mark to its sizes in pixels, [by] the room."""
+    return ["%s %s, at 100%% %s" % (mark, now.get(mark), then.get(mark)) for mark in then
+            if not now.get(mark) or not then.get(mark)
+            or any(abs(a - b) > by for a, b in zip(now[mark], then[mark]))
+            or len(now[mark]) != len(then[mark])]
+
+
+def ink_box(region, rgb, by=60):
+    """The size in pixels of what is drawn in [region] over its own ground,
+    read at its top left corner: (width, height), or None when nothing is."""
+    left, top, right, bottom = region
+    ground = rgb(left + 2, top + 2)
+    xs, ys = [], []
+    for y in range(top, bottom):
+        for x in range(left, right):
+            if sum(abs(p - q) for p, q in zip(rgb(x, y), ground)) > by:
+                xs.append(x)
+                ys.append(y)
+    return (max(xs) - min(xs) + 1, max(ys) - min(ys) + 1) if xs else None
+
+
+def tab_marks():
+    """The ink of the tab bar's two marks drawn as letters, each read while
+    its tab is not the one open: ⚙ beside the list, ≣ beside Settings. The
+    tree holds neither; the tab says only its word."""
+    out = {}
+    for here, label in (("Notes", "Settings"), ("Settings", "Notes")):
+        tap(here, exact=True, wait=1.2)
+        item, words, rgb = tappable_box(label), bounds(label), screen_rgb()
+        out[label] = ink_box((item[0], item[1], item[2], words[0][1]), rgb) if item and words and rgb else None
+    tap("Notes", exact=True, wait=1.2)
+    return out
+
+
 def picker_save_button(within=15.0):
     """The phone's own "save as" picker's Save button, waited for. The
     picker is another app, slower to come up than any fixed wait on a busy
@@ -8539,6 +8717,259 @@ def note_menu_sheet(folder):
           and find("Duplicate", exact=True) is None and find("Delete this day", exact=True) is not None
           and find("Delete the whole series", exact=True) is not None)
     shot(folder, "143-day-menu", "Delete this day", "Delete the whole series")
+    back_to("Search notes")
+
+
+def marks_at_largest_letters(folder):
+    """At the phone's largest letters a mark drawn as a letter in a box of
+    fixed size -- the tab bar's, a menu row's, the table bar's and its More
+    sheet's, the find bar's -- stays as at 100%, whole in its box: sized as
+    the letters, it grew past the box, and the box cut it (2026-12-21). The
+    Share sheet's cards, whose box is larger, are read whole as well."""
+    print("\n-- marks at the largest letters --")
+    body = "Bring:\n| x | y |\n| --- | --- |\n| 1 | 2 |"
+    note = [{"id": 1, "uid": "ml-note", "title": "Marked", "body": body, "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    menu_rows = ("Add a checklist", "Add comments", "Attach files", "Find in note", "Calculator",
+                 "Use template", "Save as template", "Duplicate", "Export as file", "Move to Trash")
+    more_rows = ("Fit all columns to their words", "Fit this column to its words", "This column wider",
+                 "Hide this column", "Add a caption below", "Add a line above the table", "Delete the table")
+    px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
+    table_marks, find_marks = ("＋", "⊞", "⧉", "◐", "≡", "☑", "🗑", "⋯"), ("▴", "▾", "✕", "Aa")
+    if not seed_inside(note, {"welcome_offered": True}, "Marked"):
+        return
+    same = drawn_otherwise
+
+    # At 100% first: what each mark is, to be again at the largest letters.
+    tabs = tab_marks()
+    open_note("Marked")
+    tap("x", exact=True, wait=1.2)
+    keyboard_down()
+    says_soon("More")
+    lines = mark_lines(*table_marks)
+    note_menu()
+    menu_row("Find in note")
+    keyboard_down()
+    says_soon("Close find")
+    lines.update(mark_lines(*find_marks))
+    tap("Close find", exact=True, wait=1.0)
+    back_to("Search notes")
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        says_soon("Marked")
+        wrong = same(tab_marks(), tabs, 3)
+        check("at the largest letters the tab bar's marks are drawn as at 100%, whole", not wrong, repr(wrong))
+        shot(folder, "145-tabs-largest-letters", "Marked")
+        open_note("Marked")
+        tap("Bring:", wait=1.5)
+        shot(folder, "145b-editor-largest-letters", "Marked")
+        keyboard_down()
+        note_menu()
+        says_soon("Note details")
+        seek(lambda: find("Add a checklist", exact=True))
+        shot(folder, "145c-note-menu-largest-letters", "Add a checklist")
+        wrong, unseen = rows_marked(menu_rows, px, scrolled=True)
+        check("...and the note's menu shows each row's mark whole in its box",
+              not wrong and not unseen, "wrong %s, unseen %s" % (wrong, unseen))
+        back(1.2)
+        says_soon("Note menu")
+        tap("Share", exact=True, wait=2.0)
+        says_soon("PDF")
+        shot(folder, "145d-share-largest-letters", "PDF")
+        wrong, unseen = rows_marked(("PDF", "Web page", "Text", "Share code"), px, scrolled=True, size=40)
+        check("...and the Share sheet's cards show each mark whole in its box",
+              not wrong and not unseen, "wrong %s, unseen %s" % (wrong, unseen))
+        back(1.2)
+        says_soon("Note menu")
+        tap("x", exact=True, wait=1.2)
+        keyboard_down()
+        says_soon("More")
+        wrong = same(mark_lines(*table_marks), {mark: lines[mark] for mark in table_marks}, 2)
+        check("...and the table's bar keeps its marks as at 100%, whole", not wrong, repr(wrong))
+        shot(folder, "145e-table-bar-largest-letters", "More")
+        tap("More", exact=True, wait=2.0)
+        says_soon("Fit all columns to their words")
+        shot(folder, "145f-table-more-largest-letters", "Fit all columns to their words")
+        wrong, unseen = rows_marked(more_rows, px, scrolled=True)
+        check("...and the table's More sheet shows each row's mark whole in its box",
+              not wrong and not unseen, "wrong %s, unseen %s" % (wrong, unseen))
+        back(1.2)
+        says_soon("Note menu")
+        note_menu()
+        menu_row("Find in note")
+        keyboard_down()
+        says_soon("Close find")
+        wrong = same(mark_lines(*find_marks), {mark: lines[mark] for mark in find_marks}, 2)
+        check("...and the find bar keeps its marks as at 100%, whole", not wrong, repr(wrong))
+        shot(folder, "145g-find-largest-letters", "Close find")
+        tap("Close find", exact=True, wait=1.0)
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def buttons_at_largest_letters(folder):
+    """At the largest letters a button drawn as a letter -- the editor's
+    ← ↶ ↷, the calendar's ‹ ›, the selection bar's ✕ 📌 🗂 🗑 ⋮, a Settings
+    page's ← -- stays as at 100%, level with its bar: sized as the letters,
+    its line outgrew the button and it stood lower than the rest. And the
+    table bar's words are drawn whole, each shrunk to its eighth of the bar,
+    where they were cut at its end ("Colur", "Delet") (2026-12-21)."""
+    print("\n-- buttons at the largest letters --")
+    note = [{"id": 1, "uid": "bl-note", "title": "Buttons", "body": "| x | y |\n| --- | --- |\n| 1 | 2 |",
+             "category": "General", "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    places = (("editor", "the editor's ← ↶ ↷", ("←", "↶", "↷")),
+              ("calendar", "the calendar's ‹ ›", ("‹", "›")),
+              ("selection", "the selection bar's ✕ 📌 🗂 🗑 ⋮", ("✕", "📌", "🗂", "🗑", "⋮")),
+              ("settings", "a Settings page's ←", ("←",)))
+    words = ("Row", "Column", "Merge", "Colour", "Align", "Box", "Delete", "More")
+    if not seed_inside(note, {"welcome_offered": True}, "Buttons"):
+        return
+
+    def read(photos):
+        """Each place's marks, read from the tree, and photographed when asked."""
+        out, marks = {}, dict((name, wanted) for name, _, wanted in places)
+        open_note("Buttons")
+        keyboard_down()
+        out["editor"] = mark_lines(*marks["editor"])
+        if photos:
+            shot(folder, "148-editor-buttons-largest-letters", "Buttons")
+        back_to("Search notes")
+        tap("Calendar", exact=True, wait=1.5)
+        out["calendar"] = mark_lines(*marks["calendar"])
+        if photos:
+            shot(folder, "148b-calendar-arrows-largest-letters", "Calendar")
+        tap("Notes", exact=True, wait=1.2)
+        long_press("Buttons")
+        says_soon("Clear selection")
+        out["selection"] = mark_lines(*marks["selection"])
+        if photos:
+            shot(folder, "148c-selection-bar-largest-letters", "Clear selection")
+        tap("Clear selection", exact=True, wait=1.0)
+        tap("Settings", exact=True, wait=1.2)
+        tap("Your name", exact=True, wait=1.2)
+        out["settings"] = mark_lines(*marks["settings"])
+        if photos:
+            shot(folder, "148d-settings-back-largest-letters", "Your name")
+        back_to("Search notes")
+        return out
+
+    # 4 dp of room: ↶ and ↷ are drawn from a font of their own whose line
+    # reads 2 dp taller at 200%, unseen; sized as the letters, a mark's line
+    # filled its button, 16 dp and more.
+    room = round(4 * int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0)
+    then = read(False)
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        now = read(True)
+        for name, said, _ in places:
+            wrong = drawn_otherwise(now[name], then[name], room)
+            check("at the largest letters %s stand as at 100%%, level with the bar" % said, not wrong, repr(wrong))
+        open_note("Buttons")
+        tap("x", exact=True, wait=1.2)
+        keyboard_down()
+        says_soon("More")
+        cut = []
+        for word in words:
+            boxes = bounds(word)
+            drawn = glyphs_drawn(boxes[0]) if boxes else None
+            if drawn != len(word):
+                cut.append("%s %s, %s letters" % (word, boxes, drawn))
+        check("...and the table bar's words are drawn whole, each in its slot", not cut, repr(cut))
+        shot(folder, "148e-table-bar-words-largest-letters", "More")
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def settings_marks(folder):
+    """Settings' rows show their page's mark in a box, as the note's ≡ menu
+    shows its rows' (the owner's choice, 2026-12-21): each box 34 dp square
+    and whole, read from the screen's pixels in the light theme, the dark
+    one and at the largest letters, and for the eye only -- the tree a
+    screen reader is given holds none of the marks."""
+    print("\n-- the marks in Settings' list --")
+    titles = ("Your name", "Appearance", "Categories", "Templates", "Reminders",
+              "Backup", "Trash", "Duplicates", "Statistics", "About")
+    marks = ("👤", "🎨", "🗂", "🧩", "🔔", "💾", "🗑", "📄", "📊", "ⓘ")
+    note = [{"id": 1, "uid": "sm-note", "title": "Marked", "body": "a line", "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
+
+    def read_through(where, photo, settings):
+        if not seed_inside(note, dict({"welcome_offered": True}, **settings), "Marked"):
+            return
+        tap("Settings", exact=True, wait=1.2)
+        says_soon("Your name", "Appearance")
+        told = [mark for mark in marks if find(mark) is not None]
+        shot(folder, photo, "Your name", "Appearance")
+        wrong, unseen = rows_marked(titles, px)
+        told += [mark for mark in marks if find(mark) is not None and mark not in told]
+        check("%s: every row of Settings shows its mark, 34 dp square and whole" % where,
+              not wrong and not unseen, "wrong %s, unseen %s" % (wrong, unseen))
+        check("%s: ...for the eye only, a screen reader told none of them" % where, not told, repr(told))
+        back_to("Search notes")
+
+    read_through("light", "147-settings-marks", {})
+    read_through("dark", "147b-settings-marks-dark", {"theme": "dark", "phone_theme_follows_phone": False})
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        read_through("at the largest letters", "147c-settings-marks-largest-letters", {})
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def undo_apart(folder):
+    """Undo stands 24 dp apart from Back -- and on a wide window from «,
+    beside it -- so a tap meant for one does not land on the other (the
+    owner's call, 2026-12-21): read from the buttons' own boxes, upright,
+    on its side beside the list, and at the largest letters."""
+    print("\n-- Undo apart from Back --")
+    note = [{"id": 1, "uid": "ua-note", "title": "Apart", "body": "a line", "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
+    if not seed_inside(note, {"welcome_offered": True}, "Apart"):
+        return
+
+    def room(before):
+        """The room in dp between the button said [before] and Undo, or None."""
+        left, undo = described_box(before), described_box("Undo")
+        return round((undo[0] - left[2]) / px) if left and undo else None
+
+    open_note("Apart")
+    keyboard_down()
+    gap = room("Back")
+    check("Undo stands 24 dp apart from Back", gap is not None and gap >= 23, repr(gap))
+    shot(folder, "146-undo-apart", "Apart")
+    back_to("Search notes")
+    try:
+        turn(1)
+        open_note("Apart")
+        keyboard_down()
+        gap = room("Hide the list")
+        check("...and on its side, 24 dp apart from « beside the list", gap is not None and gap >= 23, repr(gap))
+        shot(folder, "146b-undo-apart-on-side", "Apart")
+        back_to("Search notes")
+    finally:
+        turn(0)
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        open_note("Apart")
+        keyboard_down()
+        gap = room("Back")
+        check("...and at the largest letters too", gap is not None and gap >= 23, repr(gap))
+        shot(folder, "146c-undo-apart-largest-letters", "Apart")
+    finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
     back_to("Search notes")
 
 

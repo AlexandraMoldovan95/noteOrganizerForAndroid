@@ -580,7 +580,7 @@ fun NotesScreen(state: AppState, onImportCode: () -> Unit, plusInRail: Boolean =
                     title = { OneLine(pluralStringResource(R.plurals.selected_count, selected.size, selected.size)) },
                     navigationIcon = {
                         IconButton(onClick = { select(emptySet()) }, modifier = Modifier.said(R.string.clear_selection_said)) {
-                            Text("✕", fontSize = 18.sp)
+                            Mark("✕", 18.dp)
                         }
                     },
                     actions = {
@@ -592,17 +592,17 @@ fun NotesScreen(state: AppState, onImportCode: () -> Unit, plusInRail: Boolean =
                                        select(emptySet())
                                    },
                                    modifier = Modifier.said(if (allPinned) R.string.unpin else R.string.pin)) {
-                            Text("📌", fontSize = 18.sp)
+                            Mark("📌", 18.dp)
                         }
                         IconButton(onClick = { choosingCategory = true }, modifier = Modifier.said(R.string.move_to_category_said)) {
-                            Text("🗂", fontSize = 18.sp)
+                            Mark("🗂", 18.dp)
                         }
                         IconButton(onClick = { state.trash(selected); select(emptySet()) },
                                    modifier = Modifier.said(R.string.move_to_trash)) {
-                            Text("🗑", fontSize = 18.sp)
+                            Mark("🗑", 18.dp)
                         }
                         IconButton(onClick = { moreMenu = true }, modifier = Modifier.said(R.string.more_options_said)) {
-                            Text("⋮", fontSize = 20.sp)
+                            Mark("⋮", 20.dp)
                         }
                         DropdownMenu(expanded = moreMenu, onDismissRequest = { moreMenu = false }) {
                             DropdownMenuItem(

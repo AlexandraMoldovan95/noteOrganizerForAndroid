@@ -63,6 +63,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import ro.noteorganizer.app.ui.theme.LocalPalette
@@ -480,4 +481,16 @@ fun Ask(
         titleContentColor = palette.text,
         textContentColor = palette.subtext,
     )
+}
+
+/**
+ * A mark drawn as a letter -- a symbol, an emoji -- in a box of fixed size:
+ * sized in dp, as its box is, on a line of 24 dp, as at 100%. In sp, the
+ * phone's largest letters drew it past its box, and the box cut it.
+ */
+@Composable
+fun Mark(mark: String, size: Dp, color: Color = Color.Unspecified, fontWeight: FontWeight? = null) {
+    val density = LocalDensity.current
+    Text(mark, color = color, fontWeight = fontWeight, maxLines = 1, softWrap = false,
+         fontSize = with(density) { size.toSp() }, lineHeight = with(density) { 24.dp.toSp() })
 }

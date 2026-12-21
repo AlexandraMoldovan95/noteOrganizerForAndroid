@@ -108,11 +108,11 @@ fun CalendarScreen(state: AppState) {
                     val next = stringResource(R.string.cal_next)
                     IconButton(onClick = { state.calendarMonth = month.minusMonths(1) },
                                modifier = Modifier.semantics { contentDescription = previous }) {
-                        Text("‹", fontSize = 24.sp, color = palette.text)
+                        Mark("‹", 24.dp, palette.text)
                     }
                     IconButton(onClick = { state.calendarMonth = month.plusMonths(1) },
                                modifier = Modifier.semantics { contentDescription = next }) {
-                        Text("›", fontSize = 24.sp, color = palette.text)
+                        Mark("›", 24.dp, palette.text)
                     }
                 }
                 // At 150% letters and up, beside the arrows, History is its mark
