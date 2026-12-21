@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-eight of the hundred and thirteen
+**the code**, or in **the design**. Twenty-nine of the hundred and fourteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-21](#a-key-no-finger-presses) | checking | The full walk of the menus of 1.2.0 failed 123 checks; the main cause was a key the walk pressed through adb, which took the phone out of touch mode, so a start gave the list's search the focus, now that ⋮ was gone, and its keyboard covered the bar below | The walk is an input too: read the state its own keys left the phone in before blaming the change |
 | [2026-12-21](#a-word-the-keyboard-corrected) | code | Gboard capitalised or corrected a word as the space came by replacing the whole word, and the word lost its bold, colour or highlight: the phone read the replacement as typing over a selection | An edit read off the texts cannot tell who made it; ask the field what it held before it |
 | [2026-11-23](#what-using-the-app-found) | code | The review panel's readers used the app on an emulator for the first time and found eight things on the phone, none losing a note: a "|" turned into "/" in silence, a backup's note in the list and the Trash at once, an Undo that opened a note never open, words for a theme never worn, Save out of sight at the largest letters | A reader of the code finds what it says; a person using the app finds where it is said, and when |
 | [2026-11-13](#a-keyboard-nobody-asked-for-on-android-8) | code | The app says it runs from Android 8.0 and had run on 16 and 17 only; on an 8.0 emulator every start opened the keyboard over the list, the search box given the focus by the system | A version the app says it supports is one it has been run on; a tool written for one system judges that system |
@@ -138,6 +139,60 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## A key no finger presses
+
+**2026-12-21.** The menus of 1.2.0 took the list's ⋮ away: Group by
+category and Import a code became two pills under the search. The full
+walk of that change failed 123 of 801 checks, in 8 of its 82 parts. The
+app never stopped, and most failures were one failed step dragging the
+next ones after it.
+
+One part failed the same way twice of two. A template was being edited
+when Android ended the app; started again, the app showed its list with
+the keyboard open over the bar below, and the walk's tap on Settings
+landed on the keyboard. Walked on the build before the change, the same
+part passed. It looked like the app's fault, and two fixes to the app
+were tried and walked: the search opening its keyboard only when tapped,
+then the window hiding the keyboard as the app starts. Neither changed
+anything.
+
+The cause showed when the phone's state was read at that moment, not just
+its screen: it was out of touch mode. The walk had pressed MOVE_END
+through adb, and a key like that takes a phone out of touch mode, where
+a phone used only with a finger never goes; the walk's own typing had
+left it in. Out of touch mode, Android gives a starting window's focus to
+the first thing on it that takes focus. That had been ⋮, a button, so
+nothing showed; with ⋮ gone it was the search, and its keyboard rose.
+Parts that failed in the full walk and passed walked alone had started
+just after a part that ended on such a key.
+
+The app is unchanged. The walk now reads touch mode before it starts the
+app, and only when the phone is out of it puts down a keyboard it finds
+up, saying so in its log (`start_app`). In touch mode it does nothing, so
+a keyboard that rises for a finger still fails. For a person with a
+keyboard attached to the phone, the app now starts with the cursor in the
+search, where the focus once landed on ⋮. Whether Android also shows its
+on-screen keyboard beside a real one was not tried.
+
+The same walk found four steps of its own that the change had moved:
+
+- Cards a step opens had gone below the screen's edge, because the pills
+  take a row of the list's height. A step now scrolls to a card it does
+  not see, before any frames are counted.
+- About had gone below Settings' edge, because the Reminders line became
+  two lines in #70.
+- The walk's scroll began at a height a turned phone does not have, so on
+  its side it moved nothing. No step had needed it there until the ≡
+  sheet put its rows under the note's details.
+- A photograph waited for the import panel's first line, which on a
+  turned phone scrolls away to show the problem line.
+
+**The lesson:** the walk is an input too. When it fails where the build
+before passed, read the state its own keys left the phone in before
+blaming the change, and before fixing the app.
 
 ---
 

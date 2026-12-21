@@ -298,6 +298,7 @@ def open_note(title, limit=10.0):
     fixed pause once found itself still on the list -- where the list's own
     buttons look much the same, so the note's was never opened. "Note menu"
     is drawn by the editor alone."""
+    bring_into_sight(title)
     if not tap(title, wait=0.3):
         return False
     deadline = time.time() + limit
@@ -620,8 +621,24 @@ def read_file(name):
 
 
 def start_app():
+    """The app started. A key adb sent, such as MOVE_END, leaves the phone
+    out of touch mode, which no phone used by a finger is, and there Android
+    gives a starting window's focus to its first taker: since 1.2.0 the
+    list's search, whose keyboard then covered the bar below and the next
+    part's taps on Settings (ISSUES_LOG, "A key no finger presses"). That
+    keyboard is put down, as the finger's phone never shows it, and said."""
+    touch = in_touch_mode()
     adb("shell", "am", "start", "-n", PACKAGE + "/.MainActivity")
     time.sleep(3)
+    if not touch and keyboard_shown():
+        print("     the phone out of touch mode after a key the walk sent: the start's keyboard put down")
+        keyboard_down()
+
+
+def in_touch_mode():
+    """Whether the phone is in touch mode, as the window manager says."""
+    match = re.search(r"mInTouchMode=(true|false)", adb("shell", "dumpsys", "window"))
+    return match is None or match.group(1) == "true"
 
 
 def activity_state():
@@ -675,13 +692,38 @@ def kill_behind():
 
 def seek(found, tries=8, fast=False):
     """Scrolled down until [found]() holds: the screen's tree holds only
-    what is on the screen, and a word below it is sought as a person seeks it."""
+    what is on the screen, and a word below it is sought as a person seeks it.
+    On its side the screen is 1,080 tall, and a swipe from 1,900 began off it
+    and moved nothing: the note's ≡ sheet on a turned phone was never read
+    past its details (the full walk, 2026-12-21)."""
+    rise = None
     for _ in range(tries):
         if found():
             return True
-        adb("shell", "input", "swipe", "900", "1900", "900", "700", "120" if fast else "400")
+        rise = rise or (("850", "300") if on_its_side() else ("1900", "700"))     # read once, when a swipe is needed
+        adb("shell", "input", "swipe", "900", rise[0], "900", rise[1], "120" if fast else "400")
         time.sleep(0.8 if fast else 1.0)
     return found()
+
+
+def on_its_side():
+    """Whether the screen stands turned, as its tree says."""
+    raw = screen_xml()
+    text = raw.decode("utf-8", errors="replace") if isinstance(raw, bytes) else raw
+    match = re.search(r'<hierarchy[^>]*rotation="(\d)"', text)
+    return bool(match) and match.group(1) in ("1", "3")
+
+
+def bring_into_sight(label):
+    """A card or row scrolled to when it lies below the screen's edge, as a
+    person scrolls to it: the list's pills, under its search since 1.2.0,
+    took a row of the list's height, and cards once in sight went past it.
+    Waited for a moment first, as [tap] waits: a list still being drawn is
+    not swiped past what it is about to show."""
+    deadline = time.time() + 3.0
+    while find(label) is None and time.time() < deadline:
+        time.sleep(0.4)
+    return seek(lambda: find(label) is not None)
 
 
 def take_the_turn():
@@ -1359,6 +1401,7 @@ def outward(folder):
 
     # A note shared out as a code: Share, then Android's own sheet over the app.
     back_to("Search notes")
+    bring_into_sight("Bread")
     tap("Bread", exact=True, wait=1.5)
     tap("Share", exact=True, wait=1.5)
     tap("Share code", exact=True, wait=2.5)
@@ -1371,6 +1414,7 @@ def outward(folder):
     # the app, and -- feedback being a review on Google Play, public since
     # 2026-12-17 (Links.STORE) -- Feedback, whose Write a review leaves the app.
     tap("Settings", exact=True)
+    bring_into_sight("About")       # below the edge since Reminders' line takes two
     tap("About")
     missing = screen_says("Free software under the MIT license, provided as is.")
     check("About says the app is free software under the MIT license, provided as is",
@@ -4352,7 +4396,7 @@ def dialogs_on_side(folder):
         said = box_starting("This isn't a Note Organizer share code")
         check("on its side, a code's problem line is brought into sight",
               said is not None and said[3] - said[1] > 20, repr(said))
-        shot(folder, "135-code-problem-on-side", "Paste a code someone sent you")
+        shot(folder, "135-code-problem-on-side", "Import a code", "This isn't a Note Organizer share code")
         tap("Cancel", exact=True)
         turn(0)
         open_note("Plan")
@@ -5057,6 +5101,7 @@ def one_note_drawn_and_sent(folder):
 
     def opened_in(title):
         back_to("Search notes")
+        bring_into_sight(title)             # scrolled to before the frames are counted, not among them
         adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
         if not open_note(title, limit=40.0):
             return None
@@ -5263,6 +5308,7 @@ def an_ordinary_note_at_its_size(folder):
 
     def opened_in(title, limit=40.0):
         back_to("Search notes")
+        bring_into_sight(title)             # scrolled to before the frames are counted, not among them
         adb("shell", "dumpsys", "gfxinfo", PACKAGE, "reset")
         if not open_note(title, limit=limit):
             return None
@@ -8719,6 +8765,7 @@ def wide(folder):
     saved = groceries()
     check("the editor's next save keeps the pin it did not make", saved.get("pinned") is True
           and saved.get("body") == "milk and eggs and bread", json.dumps(saved)[:200])
+    bring_into_sight("trip")        # the card whole, its words too: on its side the list shows little more than one
     tap("Plans", exact=True, wait=1.5)
     # Its title SHOWN: the editor stays on screen from note to note, and
     # once kept the last note's scroll, the new title above the pane --
@@ -8745,8 +8792,8 @@ def wide(folder):
           "the title from %s, then %s" % (narrow, wider))
     shot(folder, "70-wide-list-aside", "trip", "Show the list")
     tap("Show the list", exact=True, wait=1.5)
-    check("» brings the list back beside the note, the find bar still open",
-          not says_soon("Search notes", "Groceries", "Close find", "Hide the list"))
+    check("» brings the list back beside the note, the find bar still open",      # Plans twice: its card and the note
+          not says_soon("Search notes", "Close find", "Hide the list") and count("Plans") == 2)
     tap("Hide the list", exact=True, wait=1.5)
     tap("←", exact=True, wait=1.5)
     check("with the list aside, closing the note shows the list", not says_soon("Search notes", "Pick a note"))
