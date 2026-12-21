@@ -167,8 +167,7 @@ fun FindBar(
                 .semantics { contentDescription = caseSaid },
             contentAlignment = Alignment.Center,
         ) {
-            Text("Aa", fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                 color = if (matchCase) palette.onAccent else palette.subtext)
+            Mark("Aa", 13.dp, if (matchCase) palette.onAccent else palette.subtext, FontWeight.Bold)
         }
         BarKey("✕", stringResource(R.string.find_close), onClose)
     }
@@ -180,6 +179,6 @@ private fun BarKey(label: String, said: String, onClick: () -> Unit) {
     Box(Modifier.size(40.dp).clip(RoundedCornerShape(6.dp)).clickable(onClick = onClick)
             .semantics { contentDescription = said },
         contentAlignment = Alignment.Center) {
-        Text(label, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = palette.text)
+        Mark(label, 16.dp, palette.text, FontWeight.Bold)
     }
 }

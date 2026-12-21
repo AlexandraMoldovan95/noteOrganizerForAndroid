@@ -761,7 +761,7 @@ private val TABS = listOf(
 private fun TabMark(tab: Tab, glyph: String) {
     Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) {
         if (tab == Tab.CALENDAR) Icon(CALENDAR_MARK, contentDescription = null, modifier = Modifier.size(24.dp))
-        else Text(glyph, fontSize = 20.sp)
+        else Mark(glyph, 20.dp)
     }
 }
 

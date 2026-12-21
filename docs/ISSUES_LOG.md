@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and fourteen
+**the code**, or in **the design**. Twenty-nine of the hundred and fifteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the share cards', the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole |
 | [2026-12-21](#a-key-no-finger-presses) | checking | The full walk of the menus of 1.2.0 failed 123 checks; the main cause was a key the walk pressed through adb, which took the phone out of touch mode, so a start gave the list's search the focus, now that ⋮ was gone, and its keyboard covered the bar below | The walk is an input too: read the state its own keys left the phone in before blaming the change |
 | [2026-12-21](#a-word-the-keyboard-corrected) | code | Gboard capitalised or corrected a word as the space came by replacing the whole word, and the word lost its bold, colour or highlight: the phone read the replacement as typing over a selection | An edit read off the texts cannot tell who made it; ask the field what it held before it |
 | [2026-11-23](#what-using-the-app-found) | code | The review panel's readers used the app on an emulator for the first time and found eight things on the phone, none losing a note: a "|" turned into "/" in silence, a backup's note in the list and the Trash at once, an Undo that opened a note never open, words for a theme never worn, Save out of sight at the largest letters | A reader of the code finds what it says; a person using the app finds where it is said, and when |
@@ -139,6 +140,37 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## A mark the letters grew past
+
+**2026-12-21.** Settings was to show a mark before each row, in the
+tinted box the note's ≡ menu uses. The walk photographed the list at the
+phone's largest letters, and every emoji was cut at its box's edges; the
+≡ menu, already on main, was cut the same way.
+
+The box is sized in dp, and the mark in it in sp, as words are: at 200%
+the mark was twice its size and the box was not. The same pairing stood
+in four more places, all of them in the published app, 1.1.0: the tab
+bar's ≣ and ⚙, the Share and Export sheets' cards, the table's bar and
+its More sheet, and the find bar's ▴ ▾ ✕ Aa. One walk photograph had
+already shown the tab bar's ⚙ drawn in half at the largest letters
+(31d); its step was about the selection bar, and nobody looked lower.
+
+A mark is now drawn by one `Mark` (Components.kt), sized in dp as its box
+is, on a line of 24 dp as at 100%; the words beside it still grow with
+the letters. The walk's `marks_at_largest_letters` reads each mark at
+100% and again at 200% and expects them alike: a box's ring of colour
+from the screen's pixels, a mark's line from the tree, and the tab bar's
+ink, which the tree does not hold.
+
+Found on the way and not fixed here: at the largest letters the table
+bar's words are cut at the end of their slot ("Colur", "Delet").
+
+**The lesson:** a box in dp holding letters in sp is a box the letters
+can outgrow. A photograph at the largest letters is looked at whole, not
+only where its step was written to look.
 
 ---
 

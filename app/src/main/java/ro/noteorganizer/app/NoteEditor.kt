@@ -4254,7 +4254,7 @@ private fun BarButton(mark: String, word: String, open: Boolean, modifier: Modif
         // The marks' own heights differ ("＋" stands taller than "⊞"): one
         // box for all, so the words beneath sit on one line.
         Box(Modifier.height(26.dp), contentAlignment = Alignment.Center) {
-            Text(mark, fontSize = 18.sp, color = if (danger) warning else palette.text)
+            Mark(mark, 18.dp, if (danger) warning else palette.text)
         }
         Text(word, fontSize = 11.sp, color = if (danger) warning else palette.subtextOn(open), maxLines = 1,
              softWrap = false)
@@ -4366,8 +4366,7 @@ private fun MoreMark(mark: String) {
         // The arrows draw small for their size: 20 makes them read, and a
         // pair of them ("←→") takes less, to fit the box.
         contentAlignment = Alignment.Center) {
-        Text(mark, fontSize = if (mark.codePointCount(0, mark.length) > 1) 13.sp else 20.sp, color = palette.text,
-             maxLines = 1, softWrap = false)
+        Mark(mark, if (mark.codePointCount(0, mark.length) > 1) 13.dp else 20.dp, palette.text)
     }
 }
 

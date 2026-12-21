@@ -188,7 +188,7 @@ internal fun OptionCard(mark: String, title: String, sub: String, enabled: Boole
     ) {
         Box(Modifier.size(40.dp).clip(RoundedCornerShape(10.dp)).background(palette.calendarHasNotes),
             contentAlignment = Alignment.Center) {
-            Text(mark, fontSize = 18.sp, color = ink, fontWeight = FontWeight.Medium)
+            Mark(mark, 18.dp, ink, FontWeight.Medium)
         }
         Column(Modifier.padding(start = 14.dp)) {
             Text(title, color = ink, fontSize = 16.sp, fontWeight = FontWeight.Medium)
