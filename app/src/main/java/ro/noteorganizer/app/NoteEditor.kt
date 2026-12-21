@@ -1740,7 +1740,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
             IconButton(onClick = {
                 menuPrefill = model.focused?.let { it.text.substring(it.selection.min, it.selection.max) }
                 menu = true
-            }, modifier = Modifier.said(R.string.note_menu_said)) { MenuMark(palette.text) }
+            }, modifier = Modifier.said(R.string.note_menu_said).guideTarget(state, GuidePlace.MENU)) { MenuMark(palette.text) }
             if (menu) DetailsSheet(state, model, note, onDismiss = { menu = false }) {
                     if (!checklistShown || !commentsShown || day == null) MenuHeading(stringResource(R.string.menu_add))
                     if (!checklistShown) {
@@ -2131,7 +2131,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
             TableBar(model, activeSegment, writingIn.at,
                      onMore = { tableMore = true }, onDeleteTable = { askDeleteTable = true })
         } else if (model.focus != null) {
-            if (day == null) FormatBar(model) { tableAsk = true }
+            if (day == null) Box(Modifier.guideTarget(state, GuidePlace.FORMAT)) { FormatBar(model) { tableAsk = true } }
             else Text(stringResource(R.string.day_plain), color = palette.subtext, fontSize = 12.sp,
                       modifier = Modifier.fillMaxWidth().background(palette.card).padding(horizontal = 16.dp, vertical = 10.dp))
         }

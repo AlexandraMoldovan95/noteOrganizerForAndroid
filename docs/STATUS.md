@@ -76,7 +76,12 @@ Grouped by what the app does; when each item arrived is in the
    build only — copied, never moved, so nothing is deleted on the way.
 2. **A brand-new notebook opens on a welcome note**, once, as the
    desktop's does; one that was copied in or emptied by hand never gets
-   one. Settings → About brings it back.
+   one. Settings → About brings it back. **And on a guide** (2026-12-21):
+   four boxes over the list — the +, the search and its pills, the
+   Calendar, Settings — then one over the first note's ≡ and one over the
+   format bar the first time it shows, each with Skip or Got it; a
+   notebook that was there before never gets it, and Settings → About
+   shows it again. The phone's own key `phone_guide` keeps where it waits.
 3. **A file that will not parse is kept aside, not refused.** The
    unreadable bytes are copied beside it as
    `notes_data_corrupt_<stamp>.json` and the app opens on an empty list

@@ -1031,6 +1031,11 @@ private fun AboutPage(state: AppState, appVersion: String, openPrivacy: () -> Un
         OutlinedButton(onClick = { showWelcome(state) }, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(R.string.show))
         }
+        SectionLabel(stringResource(R.string.guide))
+        Text(stringResource(R.string.guide_sub), color = palette.subtext, fontSize = 14.sp)
+        OutlinedButton(onClick = { showGuide(state) }, modifier = Modifier.padding(top = 8.dp)) {
+            Text(stringResource(R.string.guide_show))
+        }
         // Google Play asks for the policy to be reachable from inside the app too.
         SectionLabel(stringResource(R.string.privacy_policy))
         Text(stringResource(R.string.privacy_policy_sub), color = palette.subtext, fontSize = 14.sp)
@@ -1184,6 +1189,14 @@ private fun openNotificationSettings(context: android.content.Context, channel: 
         // A phone with no channel page: the app's, or nothing to open.
         if (channel) openNotificationSettings(context)
     }
+}
+
+/** The guide from its first box, over the list, as on a new notebook's first start. */
+fun showGuide(state: AppState) {
+    state.guideStep = 0
+    state.putSetting(Guide.PHONE_GUIDE, Guide.Stage.LIST.key)
+    state.tab = Tab.NOTES
+    state.settingsPage = null
 }
 
 /**

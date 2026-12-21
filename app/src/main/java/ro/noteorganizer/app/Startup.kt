@@ -171,6 +171,8 @@ object Startup {
             formatting = spans, paragraphs = welcome.getJSONArray("paragraphs") as JSONArray)
         val settings = load.settings ?: return
         Settings.put(settings, Settings.WELCOME_OFFERED, true)
+        // The guide too, for a new notebook alone: one that had a welcome note knows the app.
+        Settings.put(settings, Guide.PHONE_GUIDE, Guide.Stage.LIST.key)
         if (result is SaveResult.Ok) {
             val uid = Notebook.load(dir).notes.firstOrNull { it.id == result.id }?.uid
             if (uid != null) Settings.put(Settings.load(dir), Settings.WELCOME_NOTE_UID, uid)

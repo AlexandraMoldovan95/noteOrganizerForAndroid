@@ -66,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
@@ -550,7 +551,11 @@ fun AppRoot(state: AppState, version: String) {
         // turning the phone moves the list and the editor without rebuilding them:
         // rebuilt, they lose the find bar, the cursor, unsaved words, the selection.
         val tabShown = open == null || (twoPanes && !state.listAside)
-        Column(Modifier.fillMaxSize()) {
+        // The guide's box due here, if any; while it shows, a screen reader is
+        // given the box alone, as the eye is, the window dimmed under it.
+        val guide = guideBox(state, listShown = state.tab == Tab.NOTES && tabShown, noteShown = open != null)
+        Column(Modifier.fillMaxSize().then(
+            if (guide != null) Modifier.clearAndSetSemantics { } else Modifier)) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
                 if (wide) {
                     NavigationRail(
@@ -570,6 +575,7 @@ fun AppRoot(state: AppState, version: String) {
                             NavigationRailItem(
                                 selected = state.tab == tab,
                                 onClick = { goTo(tab) },
+                                modifier = tabTarget(state, tab),
                                 icon = { TabMark(tab, mark) },
                                 label = { OneLine(stringResource(label)) },
                                 colors = NavigationRailItemDefaults.colors(
@@ -621,6 +627,7 @@ fun AppRoot(state: AppState, version: String) {
                         NavigationBarItem(
                             selected = state.tab == tab,
                             onClick = { goTo(tab) },
+                            modifier = tabTarget(state, tab),
                             icon = { TabMark(tab, mark) },
                             // One line: at the largest letters on a 320 dp phone
                             // "Calendar" broke as "Calenda" / "r" ([OneLine]).
@@ -667,6 +674,7 @@ fun AppRoot(state: AppState, version: String) {
                     else -> 16.dp
                 }.let { rule -> if (footClear == null) rule else maxOf(rule, footClear + 8.dp) }),
         )
+        guide?.let { GuideLayer(state, it) }
     }
 
     val code = state.incomingCode
@@ -742,6 +750,14 @@ fun AppRoot(state: AppState, version: String) {
             contents.folder?.deleteRecursively()
         }
     }
+}
+
+/** A tab the guide points at -- the Calendar, Settings -- in the bar or the rail alike. */
+@Composable
+private fun tabTarget(state: AppState, tab: Tab): Modifier = when (tab) {
+    Tab.CALENDAR -> Modifier.guideTarget(state, GuidePlace.CALENDAR)
+    Tab.SETTINGS -> Modifier.guideTarget(state, GuidePlace.SETTINGS)
+    else -> Modifier
 }
 
 /** The three places, in the bar's order and the rail's; the calendar's mark is drawn ([TabMark]). */
