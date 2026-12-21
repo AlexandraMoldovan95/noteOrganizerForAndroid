@@ -122,13 +122,16 @@ private fun coversAll(spans: List<FormatSpan>, start: Int, end: Int): Boolean {
 /** The four styles a key turns on and off, which wait for what is typed next when nothing is selected. */
 val PENDING_STYLES = setOf("bold", "italic", "underline", "strike")
 
+/** The four a value is chosen for -- a colour, a size, a face -- which wait too, as on the desktop. */
+val PENDING_VALUE_STYLES = setOf("text_color", "highlight", "font_size", "font_family")
+
 /**
- * The styles after typing: [deleted] code points at [at] replaced by
- * [typed], as the desktop's text box leaves them, `_spread_typed_run`
- * included. A run takes what lands between two of its own letters, not
- * what lands at its start; letters glued onto a styled non-space [before]
- * wear its styles up to a space typed with them ("ly" after a highlighted
- * "quick"); [pending] styles go on everything typed, until their key again.
+ * The styles after typing: [deleted] code points at [at] replaced by [typed], as the desktop's
+ * text box leaves them, `_spread_typed_run` included. A run takes what lands between two of its
+ * own letters, not at its start; letters glued onto a styled non-space [before] wear its styles
+ * up to a space typed with them ("ly" after a highlighted "quick"); [pending] and [pendingValues]
+ * (a colour, highlight, size, face) go on everything typed until taken away, a highlight never
+ * over a line's end, as the desktop lays it.
  */
 fun typedSpans(
     spans: List<FormatSpan>,
@@ -137,6 +140,7 @@ fun typedSpans(
     typed: IntArray,
     before: Int?,
     pending: Set<String> = emptySet(),
+    pendingValues: Map<String, String> = emptyMap(),
 ): List<FormatSpan> {
     val k = typed.size
     val out = ArrayList<FormatSpan>(spans.size)
@@ -165,6 +169,19 @@ fun typedSpans(
     }
     var result: List<FormatSpan> = out
     if (k > 0) for (style in pending.filter { it in PENDING_STYLES }) result = setStyle(result, at, at + k, style)
+    if (k > 0) for ((style, value) in pendingValues) {
+        if (style !in PENDING_VALUE_STYLES || value.isEmpty()) continue
+        if (style != "highlight") {
+            result = setStyle(result, at, at + k, style, value)
+            continue
+        }
+        var from = 0
+        for (i in 0..k) {
+            if (i < k && typed[i] != '\n'.code) continue
+            if (i > from) result = setStyle(result, at + from, at + i, style, value)
+            from = i + 1
+        }
+    }
     return result.sortedWith(compareBy({ it.start }, { it.style }))
 }
 
@@ -177,7 +194,8 @@ fun typedSpans(
  * Any other change is moved by [remapSpans].
  */
 fun spansAfterTyping(old: String, new: String, caret: Int, spans: List<FormatSpan>,
-                     pending: Set<String> = emptySet()): List<FormatSpan> {
+                     pending: Set<String> = emptySet(),
+                     pendingValues: Map<String, String> = emptyMap()): List<FormatSpan> {
     val a = codePointsOf(old)
     val b = codePointsOf(new)
     val tail = b.size - caret
@@ -187,7 +205,8 @@ fun spansAfterTyping(old: String, new: String, caret: Int, spans: List<FormatSpa
     var at = 0
     while (at < oldTail && at < caret && a[at] == b[at]) at++
     if (caret == at) return Paragraphs.moveSpans(spans, listOf(Paragraphs.Edit(at, oldTail - at, 0)))
-    return typedSpans(spans, at, oldTail - at, b.copyOfRange(at, caret), if (at > 0) a[at - 1] else null, pending)
+    return typedSpans(spans, at, oldTail - at, b.copyOfRange(at, caret), if (at > 0) a[at - 1] else null,
+                      pending, pendingValues)
 }
 
 /**
