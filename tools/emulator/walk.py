@@ -633,6 +633,11 @@ def start_app():
     if not touch and keyboard_shown():
         print("     the phone out of touch mode after a key the walk sent: the start's keyboard put down")
         keyboard_down()
+    # A new notebook opens on the guide since 1.2.0: skipped, and said, for
+    # every part but first_run_guide, which walks it.
+    if find("Tap + to start a note") is not None:
+        tap("Skip", exact=True, wait=1.0)
+        print("     a new notebook's guide skipped: first_run_guide walks it")
 
 
 def in_touch_mode():
@@ -885,6 +890,7 @@ def main():
     undo_apart(folder)
     settings_marks(folder)
     buttons_at_largest_letters(folder)
+    first_run_guide(folder)
 
     print()
     if failures:
@@ -8881,6 +8887,181 @@ def buttons_at_largest_letters(folder):
         check("...and the table bar's words are drawn whole, each in its slot", not cut, repr(cut))
         shot(folder, "148e-table-bar-words-largest-letters", "More")
     finally:
+        adb("shell", "settings", "put", "system", "font_scale", "1.0")
+        time.sleep(1.5)
+    back_to("Search notes")
+
+
+def words_box(start):
+    """The box of the first node whose text begins with [start], or None."""
+    try:
+        root = ET.fromstring(screen_xml())
+    except ET.ParseError:
+        return None
+    for node in root.iter("node"):
+        if node.get("text", "").startswith(start):
+            box = tuple(map(int, re.findall(r"\d+", node.get("bounds", ""))))
+            if len(box) == 4:
+                return box
+    return None
+
+
+def overlaps(a, b):
+    """Whether two boxes (left, top, right, bottom) share any pixel."""
+    return bool(a and b) and not (a[2] <= b[0] or b[2] <= a[0] or a[3] <= b[1] or b[3] <= a[1])
+
+
+def first_run_guide(folder):
+    """The guide a new notebook opens with (the owner's plan, 2026-12-21):
+    four boxes over the list -- the +, the search and its pills, the
+    Calendar, Settings -- then one over the first note's ≡ and one over the
+    format bar the first time it shows, the stage written to the file as it
+    goes. Each box beside what it points at, never over it; a screen reader
+    given the box alone; Skip and Back end it; a notebook that was there
+    before never sees it; Settings -> About shows it again, and it holds at
+    the largest letters, in a dark theme and on a turned phone."""
+    print("\n-- the first-run guide --")
+    words = ("Tap + to start a note", "Search looks through all your notes",
+             "Notes with a date appear on their day", "Themes, categories, templates")
+
+    def stage():
+        return (read_file("settings.json") or {}).get("phone_guide")
+
+    def launch():
+        # Not start_app, which skips the guide for every other part.
+        adb("shell", "am", "start", "-n", PACKAGE + "/.MainActivity")
+        time.sleep(3)
+
+    def card(start, button):
+        """The box on the screen: its words' and its button's boxes together."""
+        said, pressed = words_box(start), bounds(button)
+        if not said or not pressed:
+            return None
+        return (min(said[0], pressed[0][0]), min(said[1], pressed[0][1]),
+                max(said[2], pressed[0][2]), max(said[3], pressed[0][3]))
+
+    adb("shell", "pm", "clear", PACKAGE)
+    launch()
+    unseen = says_soon(words[0], "1 of 4", "Skip", "Next", within=10.0)
+    check("a new notebook opens on the guide's first box, 1 of 4, with Skip and Next", not unseen, str(unseen))
+    check("...the stage written to the file", stage() == "list", repr(stage()))
+    check("...and a screen reader is given the box alone, the list under it hidden",
+          find("Search notes") is None and find("Welcome to Note Organizer") is None)
+    cards = [card(words[0], "Next")]
+    shot(folder, "149-guide-new-note", words[0])
+    # The welcome note's card lies under the dimmed middle of the screen.
+    adb("shell", "input", "tap", "540", "800")
+    time.sleep(1.5)
+    check("a tap beside the box presses nothing under it: the welcome note stays shut",
+          find(words[0]) is not None and stage() == "list" and find("≡ holds this note's details") is None,
+          repr(stage()))
+    for number, name in ((2, "149b-guide-search"), (3, "149c-guide-calendar"), (4, "149d-guide-settings")):
+        tap("Next", exact=True, wait=1.2)
+        last = number == 4
+        unseen = says_soon(words[number - 1], "%d of 4" % number, "Done" if last else "Next")
+        check("Next shows box %d of 4%s" % (number, ", with Done" if last else ""), not unseen, str(unseen))
+        cards.append(card(words[number - 1], "Done" if last else "Next"))
+        shot(folder, name, words[number - 1])
+    tap("Done", exact=True, wait=1.2)
+    check("Done ends the list's boxes, and the note's is next, in the file",
+          find(words[3]) is None and stage() == "note", repr(stage()))
+    # The pill reads "⇩ Import a code", its mark before its words.
+    pills = words_box("⇩ Import a code")
+    search = tappable_box("Search notes…") or words_box("Search notes")
+    targets = [described_box("New note"),
+               (search[0], search[1], pills[2], pills[3]) if search and pills else None,
+               tappable_box("Calendar"), tappable_box("Settings")]
+    covered = [i + 1 for i, (box, target) in enumerate(zip(cards, targets)) if not box or not target or overlaps(box, target)]
+    check("each of the list's boxes stands beside what it points at, never over it", not covered,
+          "boxes %s: %s, targets %s" % (covered, cards, targets))
+
+    # Opened by its title alone: open_note waits for the editor's Note menu,
+    # which a screen reader is not given while the guide's box shows.
+    tap("Welcome to Note Organizer", wait=1.5)
+    unseen = says_soon("≡ holds this note's details", "Got it")
+    check("the first note opened shows the box over its ≡, with Got it", not unseen, str(unseen))
+    menu_card = card("≡ holds this note's details", "Got it")
+    shot(folder, "149e-guide-note-menu", "≡ holds this note's details")
+    tap("Got it", exact=True, wait=1.2)
+    check("...Got it closes it, the format bar's next, in the file",
+          find("≡ holds this note's details") is None and stage() == "format", repr(stage()))
+    check("...and the box stood beside ≡, not over it",
+          bool(menu_card) and not overlaps(menu_card, described_box("Note menu")), repr(menu_card))
+    tap("Hi, and welcome", wait=1.5)
+    unseen = says_soon("This bar styles your words", "Got it")
+    check("the format bar's first showing brings its box, with Got it", not unseen, str(unseen))
+    bar_card = card("This bar styles your words", "Got it")
+    shot(folder, "149f-guide-format-bar", "This bar styles your words")
+    tap("Got it", exact=True, wait=1.2)
+    check("...Got it ends the guide, in the file, the keyboard still up to type on",
+          find("This bar styles your words") is None and stage() == "done" and keyboard_shown(), repr(stage()))
+    # The bar's own line of words, read once the box is gone (a screen reader
+    # is given nothing under it): its keys are said by name, "Bold", not "B".
+    bar = words_box("Select text to format it")
+    check("...and the box stood above the bar, not over it", bool(bar_card) and bool(bar) and bar_card[3] <= bar[1],
+          "%s %s" % (bar_card, bar))
+    keyboard_down()
+    back_to("Search notes")
+    adb("shell", "am", "force-stop", PACKAGE)
+    launch()
+    says_soon("Search notes")
+    check("...and it stays ended through a restart", find(words[0]) is None)
+
+    kept = [{"id": 1, "uid": "fg-kept", "title": "Kept", "body": "a line", "category": "General",
+             "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
+    if not seed_inside(kept, {"welcome_offered": True}, "Kept"):
+        return
+    check("a notebook that was there before opens on no guide", find(words[0]) is None and stage() is None,
+          repr(stage()))
+    tap("Settings", exact=True, wait=1.2)
+    bring_into_sight("About")
+    tap("About", exact=True, wait=1.2)
+    bring_into_sight("Show the guide")
+    tap("Show the guide", exact=True, wait=1.5)
+    unseen = says_soon(words[0], "1 of 4")
+    check("Settings -> About's Show the guide begins it again, on the list, in the file",
+          not unseen and stage() == "list", "%s %r" % (unseen, stage()))
+    back(1.2)
+    check("Back ends the guide, written, the app open on the list",
+          find(words[0]) is None and stage() == "done" and not says_soon("Search notes"), repr(stage()))
+    tap("Settings", exact=True, wait=1.2)
+    bring_into_sight("About")
+    tap("About", exact=True, wait=1.2)
+    bring_into_sight("Show the guide")
+    tap("Show the guide", exact=True, wait=1.5)
+    says_soon(words[0])
+    tap("Skip", exact=True, wait=1.2)
+    check("Skip ends it as well", find(words[0]) is None and stage() == "done", repr(stage()))
+
+    dark = {"welcome_offered": True, "phone_guide": "list", "theme": "dark", "phone_theme_follows_phone": False}
+    try:
+        adb("shell", "settings", "put", "system", "font_scale", "2.0")
+        time.sleep(2.0)
+        adb("shell", "am", "force-stop", PACKAGE)
+        put_inside("notes_data.json", kept)
+        put_inside("settings.json", dark)
+        launch()
+        says_soon(words[0], within=10.0)
+        width, height = (int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+        box = card(words[0], "Next")
+        check("at the largest letters in a dark theme the box stands whole on the screen",
+              bool(box) and box[0] >= 0 and box[1] >= 0 and box[2] <= width and box[3] <= height, repr(box))
+        shot(folder, "149g-guide-dark-largest-letters", words[0])
+        tap("Next", exact=True, wait=1.2)
+        turn(1)
+        unseen = says_soon(words[1], "2 of 4")
+        check("...and turned on its side, the guide keeps its box", not unseen, str(unseen))
+        shot(folder, "149h-guide-on-side", words[1])
+        tap("Next", exact=True, wait=1.2)
+        says_soon(words[2])
+        box = card(words[2], "Next")
+        shot(folder, "149i-guide-rail-calendar", words[2])
+        tap("Skip", exact=True, wait=1.2)
+        rail = tappable_box("Calendar")
+        check("...the Calendar's box beside the rail's Calendar, not over it",
+              bool(box) and bool(rail) and not overlaps(box, rail), "%s %s" % (box, rail))
+    finally:
+        turn(0)
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         time.sleep(1.5)
     back_to("Search notes")

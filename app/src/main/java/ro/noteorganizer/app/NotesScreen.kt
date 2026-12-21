@@ -660,61 +660,64 @@ fun NotesScreen(state: AppState, onImportCode: () -> Unit, plusInRail: Boolean =
                 )
             }
 
-            SearchBox(query) { query = it }
+            // The search and the pills under it, one place for the guide's second box.
+            Column(Modifier.guideTarget(state, GuidePlace.SEARCH)) {
+                SearchBox(query) { query = it }
 
-            // Wrapped whole, each pill on one line: at the largest letters "Show: All"
-            // broke over two lines, out of step with Sort beside it (the review panel).
-            FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Box {
-                    Pill(stringResource(R.string.sort_label, order.label)) { sortMenu = true }
-                    DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
-                        for (option in SortOrder.entries) {
-                            DropdownMenuItem(
-                                text = { Text(option.label, fontWeight = if (option == order) FontWeight.Bold else FontWeight.Normal) },
-                                onClick = { sortMenu = false; state.chooseSort(option, from = order) },
-                                trailingIcon = { Current(option == order) },
-                                modifier = Modifier.semantics { this.selected = option == order },
-                            )
-                        }
-                    }
-                }
-                Box {
-                    Pill(stringResource(R.string.show_label, if (show == Showing.ALL) stringResource(R.string.show_all) else show)) {
-                        showMenu = true
-                    }
-                    DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
-                        // The desktop's types first, then the categories.
-                        for (option in listOf(Showing.ALL, Showing.REPEATING, Showing.DATED, Showing.FILES)) {
-                            DropdownMenuItem(
-                                text = { Text(if (option == Showing.ALL) stringResource(R.string.show_all) else option,
-                                              fontWeight = if (option == show) FontWeight.Bold else FontWeight.Normal) },
-                                onClick = { showMenu = false; state.putSetting(Settings.NOTE_FILTER, option) },
-                                trailingIcon = { Current(option == show) },
-                                modifier = Modifier.semantics { this.selected = option == show },
-                            )
-                        }
-                        HorizontalDivider()
-                        for ((name, colour) in load.categories) {
-                            DropdownMenuItem(
-                                leadingIcon = { Dot(colour) },
-                                text = { Text(name, fontWeight = if (name == show) FontWeight.Bold else FontWeight.Normal) },
-                                onClick = { showMenu = false; state.putSetting(Settings.NOTE_FILTER, name) },
-                                trailingIcon = { Current(name == show) },
-                                modifier = Modifier.semantics { this.selected = name == show },
-                            )
-                        }
-                    }
-                }
-            }
-            // Out of the old ⋮, in a row of their own under Sort and Show.
-            if (!selecting) {
-                FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
+                // Wrapped whole, each pill on one line: at the largest letters "Show: All"
+                // broke over two lines, out of step with Sort beside it (the review panel).
+                FlowRow(Modifier.padding(horizontal = 12.dp, vertical = 6.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    ActionPill(stringResource(R.string.group_by_category), on = grouped) {
-                        state.putSetting(Settings.GROUP_BY_CATEGORY, !grouped)
+                    Box {
+                        Pill(stringResource(R.string.sort_label, order.label)) { sortMenu = true }
+                        DropdownMenu(expanded = sortMenu, onDismissRequest = { sortMenu = false }) {
+                            for (option in SortOrder.entries) {
+                                DropdownMenuItem(
+                                    text = { Text(option.label, fontWeight = if (option == order) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = { sortMenu = false; state.chooseSort(option, from = order) },
+                                    trailingIcon = { Current(option == order) },
+                                    modifier = Modifier.semantics { this.selected = option == order },
+                                )
+                            }
+                        }
                     }
-                    ActionPill(stringResource(R.string.import_code), mark = "⇩") { onImportCode() }
+                    Box {
+                        Pill(stringResource(R.string.show_label, if (show == Showing.ALL) stringResource(R.string.show_all) else show)) {
+                            showMenu = true
+                        }
+                        DropdownMenu(expanded = showMenu, onDismissRequest = { showMenu = false }) {
+                            // The desktop's types first, then the categories.
+                            for (option in listOf(Showing.ALL, Showing.REPEATING, Showing.DATED, Showing.FILES)) {
+                                DropdownMenuItem(
+                                    text = { Text(if (option == Showing.ALL) stringResource(R.string.show_all) else option,
+                                                  fontWeight = if (option == show) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = { showMenu = false; state.putSetting(Settings.NOTE_FILTER, option) },
+                                    trailingIcon = { Current(option == show) },
+                                    modifier = Modifier.semantics { this.selected = option == show },
+                                )
+                            }
+                            HorizontalDivider()
+                            for ((name, colour) in load.categories) {
+                                DropdownMenuItem(
+                                    leadingIcon = { Dot(colour) },
+                                    text = { Text(name, fontWeight = if (name == show) FontWeight.Bold else FontWeight.Normal) },
+                                    onClick = { showMenu = false; state.putSetting(Settings.NOTE_FILTER, name) },
+                                    trailingIcon = { Current(name == show) },
+                                    modifier = Modifier.semantics { this.selected = name == show },
+                                )
+                            }
+                        }
+                    }
+                }
+                // Out of the old ⋮, in a row of their own under Sort and Show.
+                if (!selecting) {
+                    FlowRow(Modifier.padding(start = 12.dp, end = 12.dp, bottom = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        ActionPill(stringResource(R.string.group_by_category), on = grouped) {
+                            state.putSetting(Settings.GROUP_BY_CATEGORY, !grouped)
+                        }
+                        ActionPill(stringResource(R.string.import_code), mark = "⇩") { onImportCode() }
+                    }
                 }
             }
 
@@ -998,7 +1001,8 @@ fun NewNoteButton(state: AppState, modifier: Modifier = Modifier) {
         onClick = { state.newNote() },
         containerColor = palette.accent,
         contentColor = palette.onAccent,
-        modifier = modifier,
+        // Where the guide's first box points, wherever the + stands.
+        modifier = modifier.guideTarget(state, GuidePlace.NEW_NOTE),
     ) { Text("+", fontSize = 28.sp, modifier = Modifier.said(R.string.new_note_said)) }
 }
 

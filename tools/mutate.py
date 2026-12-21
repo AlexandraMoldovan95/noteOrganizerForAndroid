@@ -40,6 +40,9 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 sys.dont_write_bytecode = True
+# A reason naming ≡ stopped the run mid-way on Windows, its console's code
+# page short of the character: verdicts are printed as UTF-8 whatever it is.
+sys.stdout.reconfigure(encoding="utf-8")
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CATALOGUE = os.path.join(ROOT, "tools", "mutants.json")
 DESKTOP = os.environ.get("NOTEORGANIZER_HOME", os.path.join(os.path.dirname(ROOT), "NoteOrganizer"))

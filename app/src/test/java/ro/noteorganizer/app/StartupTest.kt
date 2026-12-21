@@ -45,6 +45,8 @@ class StartupTest {
         val settings = JSONObject(File(dir, "settings.json").readText())
         assertEquals(true, settings.getBoolean("welcome_offered"))
         assertEquals(notes.getJSONObject(0).getString("uid"), settings.getString("welcome_note_uid"))
+        // ...and the guide waits on its list, for a new notebook alone.
+        assertEquals("list", settings.getString("phone_guide"))
         // The second start greets nobody.
         Startup.prepare(dir, older = null)
         assertEquals(1, JSONArray(File(dir, "notes_data.json").readText()).length())
@@ -88,6 +90,9 @@ class StartupTest {
         File(dir, "notes_data.json").writeText("[]")
         Startup.prepare(dir, older = null)
         assertEquals(0, JSONArray(File(dir, "notes_data.json").readText()).length())
+        // ...nor shown the guide: a notebook that was there knows the app.
+        val settings = File(dir, "settings.json")
+        assertFalse(settings.isFile && JSONObject(settings.readText()).has("phone_guide"))
     }
 
     @Test

@@ -319,6 +319,16 @@ class AppState(val dir: File, val scope: CoroutineScope) {
      */
     var pageFootTop by mutableStateOf<Float?>(null)
 
+    /**
+     * Where the guide's boxes point, in the window's root, by what each is
+     * ([guideTarget]): set by each place as it is laid out, dropped as it
+     * leaves, so a box never points at what is no longer there.
+     */
+    val guideTargets = androidx.compose.runtime.mutableStateMapOf<String, androidx.compose.ui.geometry.Rect>()
+
+    /** Which of the list's boxes the guide shows, counted from 0; back to 0 as the guide ends or begins. */
+    var guideStep by mutableIntStateOf(0)
+
     /** Android's share sheet, set by the activity: text out to any app. */
     var sendText: ((String) -> Unit)? = null
 
