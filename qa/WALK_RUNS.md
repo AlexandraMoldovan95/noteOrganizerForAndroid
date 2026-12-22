@@ -10,6 +10,17 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.2.1, on the morning of 2026-12-22, one run of the debug build of
+its code (versionCode 26): `walk_groups.py` walked all 87 parts in nine
+groups, each on an emulator started cold: all 774 passed. Every part
+gave the same count of checks as in 1.2.0's run but two:
+`typing_styles`, 12 where it gave 10, for a colour, a highlight and B
+turned off in the middle of a word, and `first_run_guide`, 29 where it
+gave 24, for the Calendar's box, now shown when the Calendar first
+opens. Their photographs were looked at: the word whose last two letters
+came out plain, and the Calendar's box in the light theme, and in the
+dark one on a phone turned on its side.
+
 For 1.2.0, on the night of 2026-12-21, one run of the debug build of
 its code (versionCode 25): `walk_groups.py` walked all 87 parts in nine
 groups, each on an emulator started cold: all 767 passed. The 82 parts
