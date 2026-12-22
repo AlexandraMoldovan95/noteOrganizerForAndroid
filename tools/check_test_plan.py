@@ -11,6 +11,9 @@ rows itself and fails when:
   missing from the Summary's list by area, so the case is counted nowhere
   (35 were, until 7 November 2026);
 * a Summary formula stops short of the last case;
+* a cell of a case is a formula: words beginning with "=", written by a
+  script, are one to a spreadsheet (case 551's title was, and Excel
+  showed an error where its words were, 22 December 2026);
 * qa/README.md gives a number of cases or of areas the plan does not
   have, or names areas other than the plan's.
 
@@ -55,6 +58,10 @@ def read_plan():
         last = n
         cases.append({name: ("" if v is None else str(v).strip()) for name, v in zip(header, row)})
 
+    for row in wb[CASES].iter_rows(min_row=2):
+        for cell in row:
+            if cell.data_type == "f":
+                problems.append("%s!%s is a formula, not words: %r" % (CASES, cell.coordinate, str(cell.value)[:60]))
     for c in cases:
         if not c["ID"]:
             problems.append("a case with no ID: %r" % c["Title"][:60])
