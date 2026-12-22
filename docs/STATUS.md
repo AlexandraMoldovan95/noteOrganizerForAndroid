@@ -250,7 +250,9 @@ Grouped by what the app does; when each item arrived is in the
     cell's styles with it
     ([why](ISSUES_LOG.md#ports-read-side-by-side-with-the-desktop-they-came-from)).
     The chosen cell's right and bottom edges are dragged for its column's
-    width and its row's height. Its
+    width and its row's height, which keeps what was drawn as the finger
+    lifts; a row made taller lets a narrowed column's words wrap onto its
+    lines ([why](ISSUES_LOG.md#a-drag-that-counted-the-files-lines)). Its
     More: the table's place on the page; a column wider, narrower,
     fitted to its words — one column or all of them — hidden and shown
     again; a numbered caption under the table and a line above it; and

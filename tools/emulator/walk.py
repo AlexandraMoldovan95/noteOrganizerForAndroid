@@ -3231,7 +3231,9 @@ def table_resize(folder):
     separator's dashes -- and one Undo takes it back; its bottom handle
     makes the row taller -- an empty <br> line in its tallest cell -- and
     dragged back up the line goes, the words staying. Then a merge down,
-    photographed: one cell, both cells' words in the one kept."""
+    photographed: one cell, both cells' words in the one kept. Last, a
+    narrowed column's long words: a drag while they wrap keeps what was
+    drawn, and they wrap into the row's lines once another cell is chosen."""
     print("\n-- a table's edges dragged, a merge down --")
     body = "\n".join(["| Item | Cost |", "| --- | --- |", "| fuel | 120 |", "| tolls | 45 |"])
     if not seed_inside([{"id": 1, "uid": "rs-1", "title": "Edges", "body": body,
@@ -3296,6 +3298,69 @@ def table_resize(folder):
     back(wait=1.0)
     shot(folder, "68-merged-down", "fuel tolls")
     back_to("Search notes")
+
+    # A column narrowed by hand, its words long: written in, they wrapped
+    # onto lines the file did not hold, a drag on the row's edge counted from
+    # the file's one line moved nothing, and the next cell chosen cut them to
+    # "paid by…" (the owner, on 1.2.1). The row keeps what was drawn as the
+    # finger lifts, and the cut words wrap into it: read by their height.
+    words = "paid by card at the station"
+    narrow = "\n".join(["| Note | Item |", "| -------- | --- |", "| %s | fuel |" % words, "| cash | tolls |"])
+    if not seed_inside([{"id": 2, "uid": "rs-2", "title": "Narrow", "body": narrow,
+                         "created": "2026-10-19 09:00:00", "updated": "2026-10-19 09:00:00"}],
+                       {"welcome_offered": True}, "Narrow"):
+        return
+
+    def tall():
+        row = ((note_by_uid("rs-2") or {}).get("body") or "").split("\n")
+        return row[2].split("|")[1].count("<br>") + 1 if len(row) > 2 and row[2].count("|") > 2 else 0
+
+    def height(label):
+        boxes = bounds(label)
+        return boxes[0][3] - boxes[0][1] if boxes else 0
+
+    open_note("Narrow")
+    line = height("cash")
+    check("a narrowed column cuts long words on their one line while the row is not made taller",
+          line > 0 and height(words) < 1.5 * line, "%r against a line of %r" % (height(words), line))
+    choose_cell("Narrow", words)
+    drag("Drag to change the row's height", 0, 120)
+    check_settled("dragged while its words wrapped, the row keeps more lines than they took (at least five)",
+                  tall, lambda n: n >= 5)
+    choose_cell("Narrow", "cash")
+    got = tall()
+    check("another cell chosen, the cut words wrap into the row's lines, all of them (its height)",
+          got >= 5 and height(words) >= (got - 0.5) * line, "%r lines in the file, %r px against a line of %r"
+          % (got, height(words), line))
+    boxes = bounds(words)
+    drawn = inked_lines(boxes[0]) if boxes else 0
+    check("...drawn on four lines, not cut on one (its ink, read from the screen)", drawn == 4, "%r" % drawn)
+    keyboard_down()
+    back(wait=1.0)
+    shot(folder, "68b-narrow-unfolded", "cash")
+    back_to("Search notes")
+
+
+def inked_lines(box):
+    """How many lines of words are drawn in [box]: the bands of rows that
+    hold dark ink, read from the screen's raw pixels (the light theme's
+    text on a white cell). A node's box says how tall it is, not whether
+    its words wrapped or were cut on one line."""
+    raw = adb("exec-out", "screencap", binary=True)
+    if len(raw) < 16:
+        return 0
+    w, h = struct.unpack_from("<II", raw, 0)
+    head = len(raw) - w * h * 4
+    if head < 12 or w <= 0 or h <= 0:
+        return 0
+    bands, inside = 0, False
+    for y in range(max(0, box[1]), min(h, box[3])):
+        row = head + y * w * 4
+        dark = any(sum(raw[row + x * 4:row + x * 4 + 3]) < 250 for x in range(max(0, box[0]), min(w, box[2]), 2))
+        if dark and not inside:
+            bands += 1
+        inside = dark
+    return bands
 
 
 def frame_runs_down(top_box, lower_box):

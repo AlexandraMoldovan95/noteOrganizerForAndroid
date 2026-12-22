@@ -814,7 +814,7 @@ Phase 3 adds three more, all in the text:
 
 | What | Where it lives |
 |---|---|
-| A column's width | the **dashes** of its separator cell, counted with its colons. Three or fewer is markdown's way of writing any separator at all and sets no width; a hand-widened column is always wider. Narrowed below its words, a column is drawn clipped, an ellipsis at the cut; its words stay whole in the file. |
+| A column's width | the **dashes** of its separator cell, counted with its colons. Three or fewer is markdown's way of writing any separator at all and sets no width; a hand-widened column is always wider. Narrowed below its words, a column is drawn clipped, an ellipsis at the cut; in a row made taller they wrap onto its lines, the ellipsis only where they still do not fit, on both apps. Its words stay whole in the file. |
 | A hidden column | `~` as its separator cell |
 | A caption | two lines under the table, `Table N: …` and `Source: …`, placed as the table is; N comes after every caption the note already has, the older `Tab. N:` ones included |
 

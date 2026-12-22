@@ -519,6 +519,34 @@ class TablesTest {
     }
 
     @Test
+    fun `a row dragged keeps the height it was drawn at as the finger lifted, not the file's lines`() {
+        // A cell written in, its words wrapped onto four lines of 40 px, 11 px of padding:
+        // the file holds one line, and a drag of 30 px more makes the row five lines, not two.
+        assertEquals(5, rowLinesAtLift(drawnPx = 171f, draggedPx = 30f, paddingPx = 11f, linePx = 40f))
+        // Not written in, one line drawn: a drag of a line and a bit is two lines, as before.
+        assertEquals(2, rowLinesAtLift(drawnPx = 51f, draggedPx = 45f, paddingPx = 11f, linePx = 40f))
+        // Dragged up past its top: one line, never none.
+        assertEquals(1, rowLinesAtLift(drawnPx = 51f, draggedPx = -400f, paddingPx = 11f, linePx = 40f))
+    }
+
+    @Test
+    fun `a cut cell's words wrap into the lines its row was made taller by, and only then`() {
+        // Its row as tall as its own line: cut on that line, as before.
+        assertEquals(0, unfoldInto(listOf("paid by card at the station"), rowLines = 1, cut = true))
+        // Its row three lines: its words take them.
+        assertEquals(3, unfoldInto(listOf("paid by card at the station"), rowLines = 3, cut = true))
+        // Its own empty last lines are the row's height, not words: the same three.
+        assertEquals(3, unfoldInto(listOf("paid by card at the station", "", ""), rowLines = 3, cut = true))
+        assertEquals(listOf("paid by card at the station"), ownLines(listOf("paid by card at the station", "", "")))
+        // A column not narrowed by hand is as wide as its words: nothing to wrap.
+        assertEquals(0, unfoldInto(listOf("fuel"), rowLines = 3, cut = false))
+        // Two lines of words in a row of two: no room more than its own.
+        assertEquals(0, unfoldInto(listOf("Mon", "early"), rowLines = 2, cut = true))
+        // An empty cell keeps its one line.
+        assertEquals(listOf(""), ownLines(listOf("", "")))
+    }
+
+    @Test
     fun `a cell merged down over several rows is left alone by a row's height`() {
         val lines = listOf("| A | B |", "| --- | --- |", "| Mon | gym |", "| ^ | run |")
         assertEquals(listOf(CellWrite(CellAt(1, 1), "gym<br>")), rowLinesPlan(lines, 1, 2))

@@ -104,6 +104,12 @@ private fun charWidth(): androidx.compose.ui.unit.Dp {
  */
 private val CELL_EXTRA = 14.dp
 
+/** A cell's padding above and below its words. */
+private val CELL_PAD_V = 5.dp
+
+/** What a row adds to its lines: the padding above and below them, and the grid line under it. */
+private val ROW_EXTRA = CELL_PAD_V * 2 + 1.dp
+
 /** A cell being written in: its table, by the body line the table starts on, and the cell. */
 data class ActiveCell(val firstLine: Int, val at: CellAt)
 
@@ -175,6 +181,9 @@ fun TableView(
             // A row whose cell is merged down draws over the rows under it,
             // where its words are centred ([drop]); an earlier one over a later.
             val mergesDown = row.indices.any { cc -> row[cc] != null && table.swallowedBy[CellAt(r + 1, cc)] == CellAt(r, cc) }
+            // The row's lines, as the file holds them: a row made taller keeps
+            // empty lines in a cell, which a cut cell's words may wrap into.
+            val rowLines = row.filterNotNull().maxOfOrNull { it.lines.size } ?: 1
             Row(modifier = Modifier
                 .zIndex(if (mergesDown) (table.rows.size - r).toFloat() else 0f)
                 .then(if (taller != null) Modifier.heightIn(min = with(density) { taller.toDp() }) else Modifier)
@@ -241,11 +250,12 @@ fun TableView(
                         start = { heightDrag = Triple(r, rowHeights[r] ?: 0, 0f) },
                         moved = { px -> heightDrag = heightDrag?.let { it.copy(third = it.third + px) } },
                         done = {
-                            val px = heightDrag?.third ?: 0f
+                            val drag = heightDrag
                             heightDrag = null
-                            val lines = row.filterNotNull().maxOfOrNull { it.lines.size } ?: 1
-                            val want = (lines + (px / linePx).roundToInt()).coerceAtLeast(1)
-                            if (want != lines) onResizeRow?.invoke(r, want)
+                            // As tall as it was drawn when the finger lifted ([rowLinesAtLift]).
+                            val want = if (drag == null) rowLines else rowLinesAtLift(
+                                drag.second.toFloat(), drag.third, with(density) { ROW_EXTRA.toPx() }, linePx)
+                            if (want != rowLines) onResizeRow?.invoke(r, want)
                         },
                     )
                     // Merged down, its words sit in the middle of the rows it covers,
@@ -254,9 +264,13 @@ fun TableView(
                     val below = (r + 1 until table.rows.size).takeWhile { table.swallowedBy[CellAt(it, c)] == here }
                     val covered = below.sumOf { rowHeights[it] ?: 0 }
                     val drop = with(density) { (covered / 2f).toDp() }
+                    // Cut to its column, its words wrap into the lines its row was
+                    // made taller by ([unfoldInto]); merged down, it keeps its own.
+                    val cut = column?.width != null
+                    val unfold = if (below.isEmpty()) unfoldInto(cell.lines, rowLines, cut && cell.checked == null) else 0
                     CellBox(cell, span, align, isHeader, editing,
                             found = here in found, current = here == current || here == active, reveal = reveal,
-                            fill = highlights[here], clip = column?.width != null,
+                            fill = highlights[here], clip = cut, unfold = unfold,
                             editor = if (writing) editor else null,
                             drop = if (writing) 0.dp else drop,
                             reach = with(density) { covered.toDp() },
@@ -283,6 +297,7 @@ private fun CellBox(
     reveal: Int = 0,
     fill: Color? = null,
     clip: Boolean = false,
+    unfold: Int = 0,
     editor: (@Composable (TextStyle) -> Unit)? = null,
     joinsAbove: Boolean = false,
     drop: androidx.compose.ui.unit.Dp = 0.dp,
@@ -347,7 +362,7 @@ private fun CellBox(
             ),
     ) {
         Box(
-            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = 5.dp),
+            Modifier.fillMaxSize().padding(horizontal = 6.dp, vertical = CELL_PAD_V),
             contentAlignment = when (align) {
                 CellAlign.CENTER -> Alignment.Center
                 CellAlign.RIGHT -> Alignment.CenterEnd
@@ -365,13 +380,16 @@ private fun CellBox(
                 text = when (cell.checked) {
                     true -> "☑"
                     false -> "☐"
-                    null -> cell.lines.joinToString("\n")
+                    null -> (if (unfold > 0) ownLines(cell.lines) else cell.lines).joinToString("\n")
                 },
                 style = style,
                 modifier = Modifier.offset(y = drop),
                 // A column narrowed by hand cuts its words short rather than
-                // growing taller, as the desktop's does.
-                softWrap = !clip,
+                // growing taller, as the desktop's does -- unless its row was
+                // made taller: then they wrap into its lines, the row's height.
+                softWrap = !clip || unfold > 0,
+                maxLines = if (unfold > 0) unfold else Int.MAX_VALUE,
+                minLines = if (unfold > 0) unfold else 1,
                 overflow = if (clip) androidx.compose.ui.text.style.TextOverflow.Ellipsis
                            else androidx.compose.ui.text.style.TextOverflow.Clip,
             )
