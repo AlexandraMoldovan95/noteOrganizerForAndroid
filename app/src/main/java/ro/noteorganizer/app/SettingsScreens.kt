@@ -1195,6 +1195,7 @@ private fun openNotificationSettings(context: android.content.Context, channel: 
 fun showGuide(state: AppState) {
     state.guideStep = 0
     state.putSetting(Guide.PHONE_GUIDE, Guide.Stage.LIST.key)
+    state.putSetting(Guide.PHONE_GUIDE_CALENDAR, true)
     state.tab = Tab.NOTES
     state.settingsPage = null
 }

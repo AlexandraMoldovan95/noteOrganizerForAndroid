@@ -48,17 +48,16 @@ import ro.noteorganizer.app.ui.theme.LocalPalette
 object GuidePlace {
     const val NEW_NOTE = "new_note"
     const val SEARCH = "search"
-    const val CALENDAR = "tab_calendar"
     const val SETTINGS = "tab_settings"
     const val MENU = "note_menu"
     const val FORMAT = "format_bar"
+    const val MONTH = "calendar_month"
 }
 
-/** The list's four boxes, in [Guide.Step]'s order: where each points, and what it says. */
+/** The list's three boxes, in [Guide.Step]'s order: where each points, and what it says. */
 private val LIST_BOXES = listOf(
     GuidePlace.NEW_NOTE to R.string.guide_new_note,
     GuidePlace.SEARCH to R.string.guide_search,
-    GuidePlace.CALENDAR to R.string.guide_calendar,
     GuidePlace.SETTINGS to R.string.guide_settings,
 )
 
@@ -72,16 +71,20 @@ fun Modifier.guideTarget(state: AppState, place: String): Modifier {
     }
 }
 
-/** One box of the guide: where it points, its words, and its number among its stage's. */
-data class GuideBox(val stage: Guide.Stage, val place: String, val words: Int, val number: Int, val of: Int)
+/** One box of the guide: where it points, its words, and its number among its stage's; no stage for the Calendar's. */
+data class GuideBox(val stage: Guide.Stage?, val place: String, val words: Int, val number: Int, val of: Int)
 
 /**
  * The box due now, or null: the list's while the list shows and nothing is
  * selected, a note's ≡ while a note is open, the format bar's while the bar
- * is there -- each only once its place is laid out, so none points at nothing.
+ * is there, the Calendar's while its month shows once the list's are done --
+ * each only once its place is laid out, so none points at nothing.
  */
-fun guideBox(state: AppState, listShown: Boolean, noteShown: Boolean): GuideBox? {
-    val box = when (val stage = Guide.stage(state.settings)) {
+fun guideBox(state: AppState, listShown: Boolean, noteShown: Boolean, calendarShown: Boolean): GuideBox? {
+    val stage = Guide.stage(state.settings)
+    val box = if (calendarShown && stage != Guide.Stage.LIST && Guide.calendarWaits(state.settings)) {
+        GuideBox(null, GuidePlace.MONTH, R.string.guide_calendar, 1, 1)
+    } else when (stage) {
         null -> null
         Guide.Stage.LIST -> if (!listShown || state.listSelecting) null else {
             val at = state.guideStep.coerceIn(0, LIST_BOXES.size - 1)
@@ -107,7 +110,12 @@ fun GuideLayer(state: AppState, box: GuideBox) {
         state.guideStep = 0
         state.putSetting(Guide.PHONE_GUIDE, value)
     }
-    BackHandler { finish(Guide.DONE) }
+    // Skip and Back end the whole guide, the Calendar's box with it.
+    fun skip() {
+        finish(Guide.DONE)
+        state.putSetting(Guide.PHONE_GUIDE_CALENDAR, false)
+    }
+    BackHandler { skip() }
     val ring = with(density) { 6.dp.toPx() }
     val line = with(density) { 2.dp.toPx() }
     val top = WindowInsets.safeDrawing.getTop(density)
@@ -129,8 +137,12 @@ fun GuideLayer(state: AppState, box: GuideBox) {
                 drawRoundRect(Color.Black, hole.topLeft, hole.size, CornerRadius(ring * 2), blendMode = BlendMode.Clear)
                 drawRoundRect(palette.accent, hole.topLeft, hole.size, CornerRadius(ring * 2), style = Stroke(line))
             }
-            GuideCard(box, onSkip = { finish(Guide.DONE) }, onNext = {
-                if (box.number < box.of) state.guideStep = box.number else finish(Guide.after(box.stage))
+            GuideCard(box, onSkip = { skip() }, onNext = {
+                when {
+                    box.number < box.of -> state.guideStep = box.number
+                    box.stage == null -> state.putSetting(Guide.PHONE_GUIDE_CALENDAR, false)
+                    else -> finish(Guide.after(box.stage))
+                }
             })
         },
     ) { measurables, constraints ->

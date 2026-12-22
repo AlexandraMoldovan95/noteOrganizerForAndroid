@@ -8946,24 +8946,35 @@ def overlaps(a, b):
 
 def first_run_guide(folder):
     """The guide a new notebook opens with (the owner's plan, 2026-12-21):
-    four boxes over the list -- the +, the search and its pills, the
-    Calendar, Settings -- then one over the first note's ≡ and one over the
-    format bar the first time it shows, the stage written to the file as it
-    goes. Each box beside what it points at, never over it; a screen reader
-    given the box alone; Skip and Back end it; a notebook that was there
-    before never sees it; Settings -> About shows it again, and it holds at
-    the largest letters, in a dark theme and on a turned phone."""
+    three boxes over the list -- the +, the search and its pills, Settings
+    -- then one over the first note's ≡, one over the format bar the first
+    time it shows, and one over the Calendar's month the first time it opens
+    (her call, 2026-12-22), what waits written to the file as it goes. Each
+    box beside what it points at, never over it; a screen reader given the
+    box alone; Skip and Back end it all; a notebook that was there before
+    never sees it; Settings -> About shows it again, and it holds at the
+    largest letters, in a dark theme and on a turned phone."""
     print("\n-- the first-run guide --")
-    words = ("Tap + to start a note", "Search looks through all your notes",
-             "Notes with a date appear on their day", "Themes, categories, templates")
+    words = ("Tap + to start a note", "Search looks through all your notes", "Themes, categories, templates")
+    month_words = "Notes with a date appear on their day"
 
     def stage():
         return (read_file("settings.json") or {}).get("phone_guide")
 
+    def calendar_waits():
+        return (read_file("settings.json") or {}).get("phone_guide_calendar")
+
     def launch():
-        # Not start_app, which skips the guide for every other part.
+        # Not start_app, which skips the guide for every other part; its
+        # keyboard rule kept: out of touch mode after a key the part before
+        # sent, the search took the cursor and its keyboard hid the + the
+        # first box points at (ISSUES_LOG, "A key no finger presses").
+        touch = in_touch_mode()
         adb("shell", "am", "start", "-n", PACKAGE + "/.MainActivity")
         time.sleep(3)
+        if not touch and keyboard_shown():
+            print("     the phone out of touch mode after a key the walk sent: the start's keyboard put down")
+            keyboard_down()
 
     def card(start, button):
         """The box on the screen: its words' and its button's boxes together."""
@@ -8975,9 +8986,10 @@ def first_run_guide(folder):
 
     adb("shell", "pm", "clear", PACKAGE)
     launch()
-    unseen = says_soon(words[0], "1 of 4", "Skip", "Next", within=10.0)
-    check("a new notebook opens on the guide's first box, 1 of 4, with Skip and Next", not unseen, str(unseen))
-    check("...the stage written to the file", stage() == "list", repr(stage()))
+    unseen = says_soon(words[0], "1 of 3", "Skip", "Next", within=10.0)
+    check("a new notebook opens on the guide's first box, 1 of 3, with Skip and Next", not unseen, str(unseen))
+    check("...the stage written to the file, the Calendar's box waiting",
+          stage() == "list" and calendar_waits() is True, "%r %r" % (stage(), calendar_waits()))
     check("...and a screen reader is given the box alone, the list under it hidden",
           find("Search notes") is None and find("Welcome to Note Organizer") is None)
     cards = [card(words[0], "Next")]
@@ -8988,22 +9000,25 @@ def first_run_guide(folder):
     check("a tap beside the box presses nothing under it: the welcome note stays shut",
           find(words[0]) is not None and stage() == "list" and find("≡ holds this note's details") is None,
           repr(stage()))
-    for number, name in ((2, "149b-guide-search"), (3, "149c-guide-calendar"), (4, "149d-guide-settings")):
+    for number, name in ((2, "149b-guide-search"), (3, "149d-guide-settings")):
         tap("Next", exact=True, wait=1.2)
-        last = number == 4
-        unseen = says_soon(words[number - 1], "%d of 4" % number, "Done" if last else "Next")
-        check("Next shows box %d of 4%s" % (number, ", with Done" if last else ""), not unseen, str(unseen))
+        last = number == 3
+        unseen = says_soon(words[number - 1], "%d of 3" % number, "Done" if last else "Next")
+        check("Next shows box %d of 3%s" % (number, ", with Done" if last else ""), not unseen, str(unseen))
         cards.append(card(words[number - 1], "Done" if last else "Next"))
         shot(folder, name, words[number - 1])
+    check("...the last of the list's boxes says more come with a note and the Calendar",
+          find("More tips appear the first time you open a note and the Calendar") is not None)
     tap("Done", exact=True, wait=1.2)
     check("Done ends the list's boxes, and the note's is next, in the file",
-          find(words[3]) is None and stage() == "note", repr(stage()))
+          find(words[2]) is None and stage() == "note" and calendar_waits() is True,
+          "%r %r" % (stage(), calendar_waits()))
     # The pill reads "⇩ Import a code", its mark before its words.
     pills = words_box("⇩ Import a code")
     search = tappable_box("Search notes…") or words_box("Search notes")
     targets = [described_box("New note"),
                (search[0], search[1], pills[2], pills[3]) if search and pills else None,
-               tappable_box("Calendar"), tappable_box("Settings")]
+               tappable_box("Settings")]
     covered = [i + 1 for i, (box, target) in enumerate(zip(cards, targets)) if not box or not target or overlaps(box, target)]
     check("each of the list's boxes stands beside what it points at, never over it", not covered,
           "boxes %s: %s, targets %s" % (covered, cards, targets))
@@ -9035,6 +9050,28 @@ def first_run_guide(folder):
           "%s %s" % (bar_card, bar))
     keyboard_down()
     back_to("Search notes")
+
+    # The Calendar's box, the first time the Calendar opens: over the month.
+    tap("Calendar", exact=True, wait=1.5)
+    unseen = says_soon(month_words, "Got it")
+    check("the Calendar's first opening shows the box over its month, with Got it", not unseen, str(unseen))
+    month_card = card(month_words, "Got it")
+    shot(folder, "149c-guide-calendar", month_words)
+    tap("Got it", exact=True, wait=1.2)
+    check("...Got it closes it, and nothing more waits, in the file",
+          find(month_words) is None and calendar_waits() is False and stage() == "done",
+          "%r %r" % (stage(), calendar_waits()))
+    # Read once the box is gone: the weekdays at the month's head, and its 28th.
+    month = [words_box("Mon"), words_box("Sun"), words_box("28")]
+    check("...and the box stood beside the month, not over its head or its days",
+          bool(month_card) and all(month) and not any(overlaps(month_card, part) for part in month),
+          "%s %s" % (month_card, month))
+    tap("Notes", exact=True, wait=1.2)
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("Mon")
+    time.sleep(1.5)
+    check("...and the Calendar opened again shows no box", find("Mon") is not None and find(month_words) is None)
+    tap("Notes", exact=True, wait=1.2)
     adb("shell", "am", "force-stop", PACKAGE)
     launch()
     says_soon("Search notes")
@@ -9044,19 +9081,21 @@ def first_run_guide(folder):
              "created": "2026-12-21 09:00:00", "updated": "2026-12-21 09:00:00"}]
     if not seed_inside(kept, {"welcome_offered": True}, "Kept"):
         return
-    check("a notebook that was there before opens on no guide", find(words[0]) is None and stage() is None,
-          repr(stage()))
+    check("a notebook that was there before opens on no guide",
+          find(words[0]) is None and stage() is None and calendar_waits() is None, "%r %r" % (stage(), calendar_waits()))
     tap("Settings", exact=True, wait=1.2)
     bring_into_sight("About")
     tap("About", exact=True, wait=1.2)
     bring_into_sight("Show the guide")
     tap("Show the guide", exact=True, wait=1.5)
-    unseen = says_soon(words[0], "1 of 4")
-    check("Settings -> About's Show the guide begins it again, on the list, in the file",
-          not unseen and stage() == "list", "%s %r" % (unseen, stage()))
+    unseen = says_soon(words[0], "1 of 3")
+    check("Settings -> About's Show the guide begins it again, on the list, the Calendar's box waiting, in the file",
+          not unseen and stage() == "list" and calendar_waits() is True,
+          "%s %r %r" % (unseen, stage(), calendar_waits()))
     back(1.2)
-    check("Back ends the guide, written, the app open on the list",
-          find(words[0]) is None and stage() == "done" and not says_soon("Search notes"), repr(stage()))
+    check("Back ends the guide, the Calendar's box with it, written, the app open on the list",
+          find(words[0]) is None and stage() == "done" and calendar_waits() is False and not says_soon("Search notes"),
+          "%r %r" % (stage(), calendar_waits()))
     tap("Settings", exact=True, wait=1.2)
     bring_into_sight("About")
     tap("About", exact=True, wait=1.2)
@@ -9064,9 +9103,16 @@ def first_run_guide(folder):
     tap("Show the guide", exact=True, wait=1.5)
     says_soon(words[0])
     tap("Skip", exact=True, wait=1.2)
-    check("Skip ends it as well", find(words[0]) is None and stage() == "done", repr(stage()))
+    check("Skip ends it as well", find(words[0]) is None and stage() == "done" and calendar_waits() is False,
+          "%r %r" % (stage(), calendar_waits()))
+    tap("Calendar", exact=True, wait=1.5)
+    says_soon("Mon")
+    time.sleep(1.5)
+    check("...and after Skip the Calendar opens on no box", find("Mon") is not None and find(month_words) is None)
+    tap("Notes", exact=True, wait=1.2)
 
-    dark = {"welcome_offered": True, "phone_guide": "list", "theme": "dark", "phone_theme_follows_phone": False}
+    dark = {"welcome_offered": True, "phone_guide": "list", "phone_guide_calendar": True, "theme": "dark",
+            "phone_theme_follows_phone": False}
     try:
         adb("shell", "settings", "put", "system", "font_scale", "2.0")
         time.sleep(2.0)
@@ -9082,17 +9128,24 @@ def first_run_guide(folder):
         shot(folder, "149g-guide-dark-largest-letters", words[0])
         tap("Next", exact=True, wait=1.2)
         turn(1)
-        unseen = says_soon(words[1], "2 of 4")
+        unseen = says_soon(words[1], "2 of 3")
         check("...and turned on its side, the guide keeps its box", not unseen, str(unseen))
         shot(folder, "149h-guide-on-side", words[1])
         tap("Next", exact=True, wait=1.2)
         says_soon(words[2])
-        box = card(words[2], "Next")
-        shot(folder, "149i-guide-rail-calendar", words[2])
-        tap("Skip", exact=True, wait=1.2)
-        rail = tappable_box("Calendar")
-        check("...the Calendar's box beside the rail's Calendar, not over it",
-              bool(box) and bool(rail) and not overlaps(box, rail), "%s %s" % (box, rail))
+        tap("Done", exact=True, wait=1.2)
+        # The Calendar from the rail: its box over the month, whole, at the largest letters.
+        tap("Calendar", exact=True, wait=1.5)
+        unseen = says_soon(month_words, "Got it")
+        width, height = (int(n) for n in re.findall(r"(\d+)x(\d+)", adb("shell", "wm", "size"))[-1])
+        width, height = max(width, height), min(width, height)
+        box = card(month_words, "Got it")
+        shot(folder, "149i-guide-calendar-on-side", month_words)
+        tap("Got it", exact=True, wait=1.2)
+        head = words_box("Mon")
+        check("...the Calendar's box on a turned phone at the largest letters, whole, beside the month's head",
+              not unseen and bool(box) and bool(head) and box[0] >= 0 and box[1] >= 0 and box[2] <= width
+              and box[3] <= height and not overlaps(box, head), "%s %s %s" % (unseen, box, head))
     finally:
         turn(0)
         adb("shell", "settings", "put", "system", "font_scale", "1.0")

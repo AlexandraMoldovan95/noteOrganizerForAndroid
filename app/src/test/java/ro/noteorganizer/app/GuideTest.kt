@@ -18,6 +18,19 @@ class GuideTest {
     }
 
     @Test
+    fun `the Calendar's box waits only while its own key says true`() {
+        // The owner's call (2026-12-22): its box shows when the Calendar
+        // first opens, not among the list's.
+        assertEquals(true, Guide.calendarWaits(JSONObject().put("phone_guide_calendar", true)))
+        assertEquals(false, Guide.calendarWaits(JSONObject().put("phone_guide_calendar", false)))
+        assertEquals("missing: a notebook from 1.2.0, or one that never had the guide",
+                     false, Guide.calendarWaits(JSONObject().put("phone_guide", "note")))
+        assertEquals("a value it was never written as", false, Guide.calendarWaits(JSONObject().put("phone_guide_calendar", "true")))
+        assertEquals("the list's boxes, the Calendar's left out", listOf("NEW_NOTE", "SEARCH", "SETTINGS"),
+                     Guide.Step.values().map { it.name })
+    }
+
+    @Test
     fun `the list leads to a note, a note to the format bar, and the bar ends the guide`() {
         assertEquals("note", Guide.after(Guide.Stage.LIST))
         assertEquals("format", Guide.after(Guide.Stage.NOTE))
