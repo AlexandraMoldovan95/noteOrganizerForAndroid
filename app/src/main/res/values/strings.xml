@@ -739,8 +739,8 @@
     <string name="guide_said">Guide</string>
     <string name="guide_new_note">Tap + to start a note. It saves itself as you write.</string>
     <string name="guide_search">Search looks through all your notes. Sort, Show and Group by category arrange the list.</string>
-    <string name="guide_calendar">Notes with a date appear on their day in the Calendar.</string>
-    <string name="guide_settings">Themes, categories, templates, reminders, backup and the Trash are in Settings.</string>
+    <string name="guide_calendar">Notes with a date appear on their day. Tap a day to see its notes.</string>
+    <string name="guide_settings">Themes, categories, templates, reminders, backup and the Trash are in Settings. More tips appear the first time you open a note and the Calendar.</string>
     <string name="guide_menu">≡ holds this note\'s details and tools: category, date, colour, checklist, find, templates, export.</string>
     <string name="guide_format">This bar styles your words: select some and choose bold, a colour or a size, or choose first, then type.</string>
     <string name="guide_counter">%1$d of %2$d</string>

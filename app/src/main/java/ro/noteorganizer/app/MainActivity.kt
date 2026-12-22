@@ -553,7 +553,8 @@ fun AppRoot(state: AppState, version: String) {
         val tabShown = open == null || (twoPanes && !state.listAside)
         // The guide's box due here, if any; while it shows, a screen reader is
         // given the box alone, as the eye is, the window dimmed under it.
-        val guide = guideBox(state, listShown = state.tab == Tab.NOTES && tabShown, noteShown = open != null)
+        val guide = guideBox(state, listShown = state.tab == Tab.NOTES && tabShown, noteShown = open != null,
+                             calendarShown = state.tab == Tab.CALENDAR && tabShown && open == null)
         Column(Modifier.fillMaxSize().then(
             if (guide != null) Modifier.clearAndSetSemantics { } else Modifier)) {
             Row(Modifier.weight(1f).fillMaxWidth()) {
@@ -752,10 +753,9 @@ fun AppRoot(state: AppState, version: String) {
     }
 }
 
-/** A tab the guide points at -- the Calendar, Settings -- in the bar or the rail alike. */
+/** A tab the guide points at -- Settings -- in the bar or the rail alike. */
 @Composable
 private fun tabTarget(state: AppState, tab: Tab): Modifier = when (tab) {
-    Tab.CALENDAR -> Modifier.guideTarget(state, GuidePlace.CALENDAR)
     Tab.SETTINGS -> Modifier.guideTarget(state, GuidePlace.SETTINGS)
     else -> Modifier
 }

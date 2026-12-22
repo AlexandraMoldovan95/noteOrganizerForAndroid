@@ -47,6 +47,8 @@ class StartupTest {
         assertEquals(notes.getJSONObject(0).getString("uid"), settings.getString("welcome_note_uid"))
         // ...and the guide waits on its list, for a new notebook alone.
         assertEquals("list", settings.getString("phone_guide"))
+        // ...and the Calendar's box for when the Calendar first opens.
+        assertEquals(true, settings.getBoolean("phone_guide_calendar"))
         // The second start greets nobody.
         Startup.prepare(dir, older = null)
         assertEquals(1, JSONArray(File(dir, "notes_data.json").readText()).length())
@@ -93,6 +95,7 @@ class StartupTest {
         // ...nor shown the guide: a notebook that was there knows the app.
         val settings = File(dir, "settings.json")
         assertFalse(settings.isFile && JSONObject(settings.readText()).has("phone_guide"))
+        assertFalse(settings.isFile && JSONObject(settings.readText()).has("phone_guide_calendar"))
     }
 
     @Test

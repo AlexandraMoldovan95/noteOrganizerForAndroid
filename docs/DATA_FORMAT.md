@@ -181,7 +181,8 @@ bar, and three of the phone's for its notification:
 | `phone_reminder_notify` | `true` when the notification is on; anything else is off, the default |
 | `phone_reminder_hour` | the hour it comes at, a whole number from 0 to 23; anything else reads as 9 |
 | `phone_reminder_offer_closed` | `true` once the Calendar's offer of the notification is closed, by Show me or Dismiss (since 2026-12-20); anything else, it is offered while a note is on the calendar and the notification is off. The desktop ignores it |
-| `phone_guide` | Where the first-run guide waits (since 2026-12-21): `list` (its four boxes over the list), `note` (the box over a note's ≡), `format` (the box over the format bar), or `done`. Written `list` for a brand-new notebook and by Settings → About → Show the guide; missing or anything else, no guide shows. The desktop ignores it |
+| `phone_guide` | Where the first-run guide waits (since 2026-12-21): `list` (its three boxes over the list), `note` (the box over a note's ≡), `format` (the box over the format bar), or `done`. Written `list` for a brand-new notebook and by Settings → About → Show the guide; missing or anything else, no guide shows. The desktop ignores it |
+| `phone_guide_calendar` | `true` while the guide's box over the Calendar's month waits for the Calendar to open (since 2026-12-22); written with `phone_guide`'s `list`, `false` once the box is closed or the guide skipped. Missing or anything but `true`, the box does not show. The desktop ignores it |
 
 The notification reads `notes_data.json` and `settings.json` with the app
 closed and writes nothing: a file it cannot read gets no notification,

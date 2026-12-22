@@ -212,6 +212,7 @@ private fun MonthGrid(state: AppState, byDate: Map<String, List<JSONObject>>) {
     Column(
         Modifier
             .fillMaxWidth()
+            .guideTarget(state, GuidePlace.MONTH)
             .pointerInput(month) {
                 // A sideways swipe turns the month, as a paper calendar's page.
                 detectHorizontalDragGestures(
