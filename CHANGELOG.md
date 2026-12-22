@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.3.0](#130--2026-12-22--a-tables-words-in-sight) | 2026-12-22 | A table's words in sight |
 | [1.2.1](#121--2026-12-22--a-style-turned-off-where-you-are) | 2026-12-22 | A style turned off where you are |
 | [1.2.0](#120--2026-12-21--a-guide-and-the-menus-in-sight) | 2026-12-21 | A guide, and the menus in sight |
 | [1.1.0](#110--2026-12-17--what-the-testers-found) | 2026-12-17 | What the testers found |
@@ -72,6 +73,41 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.3.0] — 2026-12-22 — A table's words in sight
+
+What the owner found trying 1.2.1 on her phone, from Internal testing,
+before it went further: 1.2.1 stays there, and 1.3.0 is the version that
+reaches everyone, with all of 1.2.0 and 1.2.1 in it. MINOR moves: a
+narrowed column's words can be shown whole, which the app could not do
+before.
+
+### Added
+
+- **A narrowed column's words wrap into a row made taller.** Drag the
+  edge under a cell down and its words run onto the row's new lines,
+  "…" only where they still do not fit, written in or not; a row nobody
+  made taller keeps the "…", as before. The desktop draws the same.
+
+### Changed
+
+- **One Add on the table's bar.** ＋ Add opens a line for rows, Above or
+  Below, and one for columns, Left or Right; the column's ⊞ did not say
+  it added.
+- **A "|" in a cell stays a bar.** Typed or pasted, it is kept as "│",
+  which looks the same and is not the line between two cells, and
+  nothing is said; it was "/", with a line saying so.
+
+### Fixed
+
+- **A row dragged taller keeps the height it was drawn at.** In a column
+  narrowed by hand, the drag counted from the file's one line, below the
+  lines a cell's words wrapped onto as it was written in: it moved
+  nothing, and the row shrank back once another cell was chosen.
+- **A table pasted from a page keeps a "|" inside its cell.** It divided
+  the cell, a column too many.
 
 ---
 

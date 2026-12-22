@@ -270,7 +270,7 @@ removed when the repositories went public.
 The built app, driven the way a person would drive it — every tap aimed
 by the words on the screen, found fresh — and after each step the
 notebook the app wrote is read back through `run-as`. 87 parts and about
-774 checks (the full run of 22 December 2026, on 1.2.1: all 774 passed,
+781 checks (the full run of 22 December 2026, on 1.3.0: all 781 passed,
 every part in `main()`'s order, in nine groups, each on an emulator
 started cold and stopped after it, by `walk_groups.py`; see below why:
 [the run](WALK_RUNS.md)).
