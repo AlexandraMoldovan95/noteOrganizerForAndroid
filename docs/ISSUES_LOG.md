@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and sixteen
+**the code**, or in **the design**. Twenty-nine of the hundred and seventeen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-22](#a-drag-that-counted-the-files-lines) | code | A table row dragged taller grew in the first column only and shrank back on the next cell: in a narrowed column a cell's words wrap while written in, and the drag counted from the file's one line, below what was drawn; left, the words were cut to "…" again | A gesture measures what the person sees; a rule for drawing that holds while a cell is edited holds after it too, or the edit was a preview |
 | [2026-12-22](#an-off-the-next-letter-missed) | code | A colour, a highlight or B turned off with nothing selected, mid-word: the next letters of the word wore it still, until a space, because the rule that letters glued onto a styled word wear its styles took the old letters' style | Turning a style off is a choice to hold, not the absence of one; a check that types a space after every switch never tests the switch alone |
 | [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole, and a sweep by the code's shape is checked against one |
 | [2026-12-21](#a-key-no-finger-presses) | checking | The full walk of the menus of 1.2.0 failed 123 checks; the main cause was a key the walk pressed through adb, which took the phone out of touch mode, so a start gave the list's search the focus, now that ⋮ was gone, and its keyboard covered the bar below | The walk is an input too: read the state its own keys left the phone in before blaming the change |
@@ -141,6 +142,40 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## A drag that counted the file's lines
+
+**2026-12-22.** The owner, on 1.2.1: the handle under a chosen table
+cell made its row taller in the first column only, and once another cell
+was chosen, or the table left, the row shrank back. She wanted to drag a
+cell down to see all its words, written in or not.
+
+The handle worked in every column on the emulator, with short words. It
+did not with long ones in a column narrowed by hand: such a column cuts
+its words to one line with "…", but the field a chosen cell is written
+in wraps them, and the row is drawn four lines tall. The drag added
+lines to the file's one, so a drag of one line wrote three -- less than
+was already drawn, and nothing moved under the finger. The next cell
+chosen drew the words cut again, "paid by…", in a row of empty lines.
+Her first column held short words, which never wrapped. The desktop's
+drag was never wrong: it measures the row from where the pointer is.
+
+The row now keeps the height it was drawn at as the finger lifts
+(`rowLinesAtLift`). And, her choice, a narrowed column's words wrap into
+the lines their row was made taller by, "…" only where they still do
+not fit (`unfoldInto`); a row nobody made taller is cut as before. A
+cell's empty last lines are the row's height, not words. The desktop
+draws the same, in `_grid_unfold`. The walk reads the result from the
+screen: the row's lines in the file, the words' height, and their drawn
+lines counted in the screen's pixels, since a node's box says how tall
+the words are, not whether they wrapped.
+
+**The lesson:** a gesture measures what the person sees, not what the
+file holds. And a drawing a cell has while it is written in that it
+loses when left is a preview: what the person made visible should stay
+visible.
 
 ---
 
