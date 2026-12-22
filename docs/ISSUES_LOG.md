@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and fifteen
+**the code**, or in **the design**. Twenty-nine of the hundred and sixteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-22](#an-off-the-next-letter-missed) | code | A colour, a highlight or B turned off with nothing selected, mid-word: the next letters of the word wore it still, until a space, because the rule that letters glued onto a styled word wear its styles took the old letters' style | Turning a style off is a choice to hold, not the absence of one; a check that types a space after every switch never tests the switch alone |
 | [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole, and a sweep by the code's shape is checked against one |
 | [2026-12-21](#a-key-no-finger-presses) | checking | The full walk of the menus of 1.2.0 failed 123 checks; the main cause was a key the walk pressed through adb, which took the phone out of touch mode, so a start gave the list's search the focus, now that ⋮ was gone, and its keyboard covered the bar below | The walk is an input too: read the state its own keys left the phone in before blaming the change |
 | [2026-12-21](#a-word-the-keyboard-corrected) | code | Gboard capitalised or corrected a word as the space came by replacing the whole word, and the word lost its bold, colour or highlight: the phone read the replacement as typing over a selection | An edit read off the texts cannot tell who made it; ask the field what it held before it |
@@ -140,6 +141,42 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## An off the next letter missed
+
+**2026-12-22.** The owner tried 1.2.0 on her phone, from Internal
+testing: a colour chosen with nothing selected, a few letters typed in
+it, then ✕ in the colours, and the next letters of the same word came
+red still, until a space. The highlight did the same.
+
+✕ only stopped the colour waiting for what is typed next. The red
+letters sat beside the cursor, and the desktop's rule for letters glued
+onto a styled word -- they wear its styles, up to a space
+(`_spread_typed_run`) -- put the red on the next ones. Every style a key
+or a choice turns off with nothing selected did the same: B, I, U and S
+pressed again, Default for the size and the face. For B, I, U and S it
+is older than 1.2.0; a colour could be chosen first only from 1.2.0. The
+walk turned each off and then typed a space first, every time, so it
+never saw it. The desktop does the same, by the same rule.
+
+A style turned off with nothing selected is now held as off
+(`EditorModel.pendingOff`) until it is chosen again or another note is
+opened: what is typed next goes without it, glued onto a word that
+wears it or inside its run (`typedSpans`, `off`). A cursor put after a
+styled word, with nothing turned off, still goes on in its styles.
+
+The same lines held one more: a word the keyboard corrected as a space
+came counted as typed, so a colour chosen just after the word went onto
+the word too, and a colour turned off would have been taken from it. The
+corrected word is now the old word typed again: it keeps what it wore,
+and only what follows it is new.
+
+**The lesson:** "off" is a choice, and has to be held as one: a style
+taken away by saying nothing is put back by the next rule that speaks. A
+walk that types a space after every switch tests the switch and the
+space, never the switch alone.
 
 ---
 
