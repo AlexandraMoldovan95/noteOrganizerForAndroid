@@ -742,6 +742,31 @@ fun rowLinesPlan(lines: List<String>, row: Int, want: Int): List<CellWrite> {
     }
 }
 
+/**
+ * The lines a row is made by a drag on its edge, as the finger lifts:
+ * what was drawn when the drag began, the drag, the cells' padding left
+ * out. Counted from the file's lines, a cell whose words wrapped as they
+ * were written in was drawn taller than the file held, and a drag short
+ * of that moved nothing (the owner, on 1.2.1).
+ */
+fun rowLinesAtLift(drawnPx: Float, draggedPx: Float, paddingPx: Float, linePx: Float): Int =
+    Math.round((drawnPx + draggedPx - paddingPx) / linePx).coerceAtLeast(1)
+
+/**
+ * How many lines a cut cell's words may take: its row's, when the row was
+ * made taller than the cell's own lines -- they wrap into them, "…" only
+ * where they still do not fit; otherwise 0, cut on each line as before. A
+ * cell's empty last lines are its row's height, not words.
+ */
+fun unfoldInto(lines: List<String>, rowLines: Int, cut: Boolean): Int {
+    if (!cut) return 0
+    val own = ownLines(lines).size
+    return if (rowLines > own) rowLines else 0
+}
+
+/** A cell's lines without the empty ones a taller row left at its end: at least one. */
+fun ownLines(lines: List<String>): List<String> = lines.dropLastWhile { it.isBlank() }.ifEmpty { lines.take(1) }
+
 /** The column mechanics a separator row spells out: the desktop's `parse_separator`. */
 fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { cell ->
     if (cell == SEPARATOR_HIDDEN) return@map TableColumn(null, hidden = true)
