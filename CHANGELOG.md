@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.2.1](#121--2026-12-22--a-style-turned-off-where-you-are) | 2026-12-22 | A style turned off where you are |
 | [1.2.0](#120--2026-12-21--a-guide-and-the-menus-in-sight) | 2026-12-21 | A guide, and the menus in sight |
 | [1.1.0](#110--2026-12-17--what-the-testers-found) | 2026-12-17 | What the testers found |
 | [1.0.0](#100--2026-11-29--the-first-release-on-google-play) | 2026-11-29 | The first release on Google Play |
@@ -71,6 +72,32 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.2.1] — 2026-12-22 — A style turned off where you are
+
+What the owner found trying 1.2.0 on her phone, from Internal testing,
+before it went further: 1.2.0 stayed there, and 1.2.1 is the version
+that reaches everyone, with all of 1.2.0 in it.
+
+### Changed
+
+- **The guide's Calendar box shows on the Calendar.** The list's boxes
+  are three, the +, the search and Settings, the last saying more tips
+  come with a note and the Calendar; the Calendar's box points at the
+  month the first time the Calendar opens. Its place among the list's,
+  pointing at a tab, read as a step out of place.
+
+### Fixed
+
+- **A style turned off mid-word stops at the next letter.** A colour, a
+  highlight, B, I, U or S, or a size or face back to Default, turned off
+  with nothing selected: the next letters of the same word wore it
+  still, until a space.
+- **A word the keyboard corrects is the word it was.** A colour chosen
+  just after a word went onto the word too when Gboard corrected it as
+  the space came.
 
 ---
 
