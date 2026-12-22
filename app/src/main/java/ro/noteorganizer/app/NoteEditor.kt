@@ -4162,14 +4162,20 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
 
     Column(Modifier.fillMaxWidth().background(palette.sidebar)) {
         when (open) {
-            "row" -> ChoiceRow {
-                // The new row is where the cell was, or under it: written in next.
-                Choice(stringResource(R.string.tb_above)) { edit(at) { it.insertRowBefore(row) } }
-                Choice(stringResource(R.string.tb_below)) { edit(CellAt(at.row + 1, at.column)) { it.insertRowAfter(row) } }
-            }
-            "column" -> ChoiceRow {
-                Choice(stringResource(R.string.tb_left)) { edit(at) { it.insertColumnAfter(at.column - 1) } }
-                Choice(stringResource(R.string.tb_right)) { edit(CellAt(at.row, at.column + 1)) { it.insertColumnAfter(at.column) } }
+            // One Add for rows and columns, each on a line of its own: a
+            // column's ⊞ alone did not say it added (the owner, on 1.2.1).
+            "add" -> Column {
+                ChoiceRow {
+                    ChoiceLabel(stringResource(R.string.tb_row))
+                    // The new row is where the cell was, or under it: written in next.
+                    Choice(stringResource(R.string.tb_above)) { edit(at) { it.insertRowBefore(row) } }
+                    Choice(stringResource(R.string.tb_below)) { edit(CellAt(at.row + 1, at.column)) { it.insertRowAfter(row) } }
+                }
+                ChoiceRow {
+                    ChoiceLabel(stringResource(R.string.tb_column))
+                    Choice(stringResource(R.string.tb_left)) { edit(at) { it.insertColumnAfter(at.column - 1) } }
+                    Choice(stringResource(R.string.tb_right)) { edit(CellAt(at.row, at.column + 1)) { it.insertColumnAfter(at.column) } }
+                }
             }
             "merge" -> ChoiceRow {
                 if (merged) {
@@ -4226,10 +4232,7 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
             horizontalArrangement = Arrangement.spacedBy(1.dp),
         ) {
             val share = Modifier.weight(1f)
-            BarButton("＋", stringResource(R.string.tb_row), open == "row", share) { open = if (open == "row") null else "row" }
-            BarButton("⊞", stringResource(R.string.tb_column), open == "column", share) {
-                open = if (open == "column") null else "column"
-            }
+            BarButton("＋", stringResource(R.string.tb_add), open == "add", share) { open = if (open == "add") null else "add" }
             BarButton("⧉", stringResource(R.string.tb_merge), open == "merge", share) { open = if (open == "merge") null else "merge" }
             if (wholeNote) {
                 BarButton("◐", stringResource(R.string.tb_color), open == "color", share) {
@@ -4257,6 +4260,13 @@ private fun ChoiceRow(content: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
+}
+
+/** What a line of choices is about, before them: as tall as a choice, not one itself. */
+@Composable
+private fun ChoiceLabel(label: String) {
+    Text(label, color = LocalPalette.current.subtext, fontSize = 14.sp, fontWeight = FontWeight.Medium,
+         modifier = Modifier.padding(start = 4.dp, end = 2.dp, top = 10.dp, bottom = 8.dp))
 }
 
 @Composable

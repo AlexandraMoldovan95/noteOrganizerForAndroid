@@ -3095,7 +3095,7 @@ def new_table(folder):
     tap("Insert", exact=True, wait=1.5)
     # The first cell written in place, the table's bar over the keyboard.
     check("the new table's first cell is open for typing, the table's bar at hand",
-          find("Cell", exact=True) is not None and not says_soon("Row", "Column", "More"))
+          find("Cell", exact=True) is not None and not says_soon("Add", "Merge", "More"))
     type_text("Day")
     back_to("Search notes")
     body = ((read_file("notes_data.json") or [{}])[0]).get("body") or ""
@@ -3107,8 +3107,9 @@ def new_table(folder):
 
 def table_bar(folder):
     """The table written in place, as Samsung Notes writes one: words typed
-    right in a cell, spaces and all, and one Undo for them; the bar's Row,
-    Column, Align, Box, Split and Delete -- each read back from the file."""
+    right in a cell, spaces and all, and one Undo for them; the bar's Add --
+    a line for rows, one for columns --, Align, Box, Split and Delete --
+    each read back from the file."""
     print("\n-- a table written in place --")
     body = "\n".join(["| Item | Cost |", "| --- | --- |", "| fuel | 120 |", "| tolls | 45 |"])
     if not seed_inside([{"id": 1, "uid": "tb-1", "title": "Bar", "body": body,
@@ -3129,7 +3130,7 @@ def table_bar(folder):
     type_text(" and oil")
     check_settled("words typed right in the cell, the spaces between them kept",
                   rows, lambda r: ["fuel and oil", "120"] in r)
-    shot(folder, "63-cell-written", "fuel and oil", "Row", "More")
+    shot(folder, "63-cell-written", "fuel and oil", "Add", "More")
     keyboard_down()
     tap("Undo", exact=True, wait=1.5)
     check_settled("one Undo takes back the words typed in the cell, all of them", rows, lambda r: ["fuel", "120"] in r)
@@ -3143,16 +3144,25 @@ def table_bar(folder):
     tap("Undo", exact=True, wait=1.5)
 
     choose_cell("Bar", "fuel")
-    tap("Row", exact=True, wait=0.8)
+    # One Add for rows and columns, each on its own line, under its word: a
+    # column's ⊞ alone did not say it added (the owner, on 1.2.1).
+    tap("Add", exact=True, wait=0.8)
+    lines_of = {word: bounds(word) for word in ("Row", "Above", "Below", "Column", "Left", "Right")}
+    rows_line = [lines_of[w][0][1] for w in ("Row", "Above", "Below") if lines_of[w]]
+    columns_line = [lines_of[w][0][1] for w in ("Column", "Left", "Right") if lines_of[w]]
+    check("Add opens a line for rows and one for columns, each under its word",
+          len(rows_line) == 3 and len(columns_line) == 3 and max(rows_line) - min(rows_line) < 40
+          and max(columns_line) - min(columns_line) < 40 and min(columns_line) > max(rows_line), repr(lines_of))
+    shot(folder, "63d-add-row-and-column", "Above")
     tap("Above", exact=True, wait=1.2)
     type_text("first")
-    check_settled("Row, Above: a row over the cell, and it is the one written in next",
+    check_settled("Add, Row, Above: a row over the cell, and it is the one written in next",
                   rows, lambda r: [x[0] for x in r] == ["Item", "---", "first", "fuel", "tolls"])
     choose_cell("Bar", "120")
-    tap("Column", exact=True, wait=0.8)
+    tap("Add", exact=True, wait=0.8)
     tap("Right", exact=True, wait=1.2)
     type_text("EUR")
-    check_settled("Column, Right: a column after the cell, written in next",
+    check_settled("Add, Column, Right: a column after the cell, written in next",
                   rows, lambda r: ["fuel", "120", "EUR"] in r and len(r[0]) == 3)
     choose_cell("Bar", "120")
     tap("Align", exact=True, wait=0.8)
@@ -8839,7 +8849,7 @@ def marks_at_largest_letters(folder):
     more_rows = ("Fit all columns to their words", "Fit this column to its words", "This column wider",
                  "Hide this column", "Add a caption below", "Add a line above the table", "Delete the table")
     px = int((re.findall(r"\d+", adb("shell", "wm", "density")) or ["420"])[-1]) / 160.0
-    table_marks, find_marks = ("＋", "⊞", "⧉", "◐", "≡", "☑", "🗑", "⋯"), ("▴", "▾", "✕", "Aa")
+    table_marks, find_marks = ("＋", "⧉", "◐", "≡", "☑", "🗑", "⋯"), ("▴", "▾", "✕", "Aa")
     if not seed_inside(note, {"welcome_offered": True}, "Marked"):
         return
     same = drawn_otherwise
@@ -8928,7 +8938,8 @@ def buttons_at_largest_letters(folder):
               ("calendar", "the calendar's ‹ ›", ("‹", "›")),
               ("selection", "the selection bar's ✕ 📌 🗂 🗑 ⋮", ("✕", "📌", "🗂", "🗑", "⋮")),
               ("settings", "a Settings page's ←", ("←",)))
-    words = ("Row", "Column", "Merge", "Colour", "Align", "Box", "Delete", "More")
+    words = ("Add", "Merge", "Colour", "Align", "Box", "Delete", "More")
+    choices = ("Row", "Above", "Below", "Column", "Left", "Right")
     if not seed_inside(note, {"welcome_offered": True}, "Buttons"):
         return
 
@@ -8984,6 +8995,23 @@ def buttons_at_largest_letters(folder):
                 cut.append("%s %s, %s letters" % (word, boxes, drawn))
         check("...and the table bar's words are drawn whole, each in its slot", not cut, repr(cut))
         shot(folder, "148e-table-bar-words-largest-letters", "More")
+        # Add's two lines at the largest letters: every word on the screen, on
+        # one line -- a choice's border would read as letters to glyphs_drawn,
+        # so a choice is told by its height beside the word "Row"'s: about 1.4
+        # times it on one line, with its padding and border, 2.3 on two.
+        tap("Add", exact=True, wait=1.0)
+        width = int((re.findall(r"(\d+)x\d+", adb("shell", "wm", "size")) or ["1080"])[-1])
+        label = bounds("Row")
+        one = label[0][3] - label[0][1] if label else 0
+        cut = []
+        for word in choices:
+            boxes = bounds(word)
+            if not boxes or not one or boxes[0][2] > width or boxes[0][3] - boxes[0][1] > 1.9 * one:
+                cut.append("%s %s against a line of %s" % (word, boxes, one))
+            elif word in ("Row", "Column") and glyphs_drawn(boxes[0]) != len(word):
+                cut.append("%s %s, %s letters" % (word, boxes, glyphs_drawn(boxes[0])))
+        check("...and Add's lines for rows and columns, every word whole on the screen", not cut, repr(cut))
+        shot(folder, "148f-table-add-largest-letters", "Above")
     finally:
         adb("shell", "settings", "put", "system", "font_scale", "1.0")
         time.sleep(1.5)
