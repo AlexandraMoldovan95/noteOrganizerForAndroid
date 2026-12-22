@@ -1404,7 +1404,7 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
             }
             val words = cellTextAt(table, cell.at).replace(LINE_BREAK, "\n")
             val at = (cellCaret ?: words.trimEnd('\n').length).coerceIn(0, words.length)
-            val now = (words.substring(0, at) + formula + words.substring(at)).replace("|", "/")
+            val now = cellWords(words.substring(0, at) + formula + words.substring(at))
             editTable(segment, "calculation") { it.setCell(table.fileRow(cell.at.row), cell.at.column, now.replace("\n", LINE_BREAK)) }
             cellCaretNext = at + formula.length
             cellEpoch += 1
@@ -4081,8 +4081,8 @@ private fun chooseCell(model: EditorModel, segment: Editing.Segment, table: Tabl
  * field keeps its own copy as it is typed -- the cell trims its ends when
  * it is written, and read back on every letter, the space before the next
  * word was gone before the word was. A line break is the cell's `<br>`; a
- * pipe, which would split the cell in two, becomes "/", as the table
- * rules write it.
+ * pipe, which would split the cell in two, is kept as a bar that divides
+ * nothing ([cellWords]).
  */
 @Composable
 private fun CellEditor(model: EditorModel, segment: Editing.Segment, table: TableBlock, at: CellAt,
@@ -4104,10 +4104,6 @@ private fun CellEditor(model: EditorModel, segment: Editing.Segment, table: Tabl
     // The cell left: words it held back are written now ([EditorModel.typeInCell]).
     DisposableEffect(key) { onDispose { model.writeHeldCell() } }
     val said = stringResource(R.string.cell)
-    // A "|" typed or pasted is the table's divider, kept as "/" -- said once
-    // a cell, as it was not (the review panel).
-    val pipeWords = stringResource(R.string.cell_pipe_kept)
-    var pipeSaid by remember(key) { mutableStateOf(false) }
     val following = rememberFollowing()
     BasicTextField(
         value = draft,
@@ -4115,11 +4111,8 @@ private fun CellEditor(model: EditorModel, segment: Editing.Segment, table: Tabl
             // A CR that came in is one line break, as the desktop's paste puts it.
             val next = Editing.breaksCame(draft.text, given.text, given.selection.end.takeIf { given.selection.collapsed })
                 ?.let { (text, at) -> TextFieldValue(text, TextRange(at)) } ?: given
-            if ("|" in next.text && !pipeSaid) {
-                pipeSaid = true
-                model.say(pipeWords)
-            }
-            val clean = next.text.replace("|", "/")
+            // A "|" typed or pasted is kept as a bar that looks the same: nothing to say.
+            val clean = cellWords(next.text)
             following.typed(draft.text, clean, next.selection.end)
             draft = next.copy(text = clean)
             model.cellCaret = next.selection.end

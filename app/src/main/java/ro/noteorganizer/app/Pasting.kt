@@ -1362,6 +1362,8 @@ object Pasting {
                 // The export draws a checkbox cell as its glyph; coming back,
                 // the glyph is the checkbox again -- only inside a cell.
                 cleaned = cleaned.replace("☑", CHECKBOX_DONE).replace("☐", CHECKBOX_EMPTY)
+                // A "|" in a cell, a page's or Excel's, would divide it here.
+                cleaned = cellWords(cleaned)
             }
             if (atLineStart()) cleaned = cleaned.trimStart(' ')
             if (PyText.strip(cleaned).isNotEmpty() || lineHasText) add(cleaned)
