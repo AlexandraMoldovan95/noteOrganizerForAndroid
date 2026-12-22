@@ -331,6 +331,7 @@
     <string name="table_insert_button">Insert</string>
 
     <!-- The table's bar, one word a button, and what each opens -->
+    <string name="tb_add">Add</string>
     <string name="tb_row">Row</string>
     <string name="tb_column">Column</string>
     <string name="tb_merge">Merge</string>
