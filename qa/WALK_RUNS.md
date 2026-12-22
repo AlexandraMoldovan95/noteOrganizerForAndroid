@@ -10,6 +10,20 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.3.0, on the night of 2026-12-22, one run of the debug build of
+its code (versionCode 27): `walk_groups.py` walked all 87 parts in nine
+groups, each on an emulator started cold: all 781 passed. Every part
+gave the same count of checks as in 1.2.1's run but three:
+`table_resize`, 14 where it gave 9, for a narrowed column whose row is
+dragged taller while its words wrap, and whose words then fill the
+row's lines when another cell is chosen, read from the screen's ink as
+four lines; `table_bar`, 18 where it gave 17, for Add's two lines, Row
+and Column, and a "|" kept in a cell with nothing said; and
+`buttons_at_largest_letters`, 7 where it gave 6, for Add's choices whole
+at the largest letters. Their photographs were looked at: the narrowed
+column's words on four lines, Add's lines, "Item│x" in a cell, and
+Add's choices at the largest letters.
+
 For 1.2.1, on the morning of 2026-12-22, one run of the debug build of
 its code (versionCode 26): `walk_groups.py` walked all 87 parts in nine
 groups, each on an emulator started cold: all 774 passed. Every part
