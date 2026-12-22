@@ -238,9 +238,17 @@ class StylingTest {
                      corrected("a next", "a Next ", 7, listOf(s(2, 6, "font_size", "20"))))
         assertEquals("a style on part of the word only is not spread over the new one", emptyList<String>(),
                      corrected("a next", "a Next ", 7, listOf(s(3, 6, "bold"))))
-        assertEquals("a colour waiting goes over it, as on what is typed", listOf("2-7:text_color=#0000ff"),
+        // The word was there before the colour was chosen: the keyboard typed
+        // it again, so it keeps its own, and the space after it is new.
+        assertEquals("a colour waiting goes on what follows the word, not on it",
+                     listOf("2-6:text_color=#ff0000", "6-7:text_color=#0000ff"),
                      corrected("a next", "a Next ", 7, listOf(s(2, 6, "text_color", "#ff0000")),
                                mapOf("text_color" to "#0000ff")))
+        assertEquals("nor on a plain one", listOf("6-7:text_color=#0000ff"),
+                     corrected("a next", "a Next ", 7, emptyList(), mapOf("text_color" to "#0000ff")))
+        assertEquals("a colour turned off leaves the word its own", listOf("2-6:text_color=#ff0000"),
+                     shape(spansAfterTyping("a next", "a Next ", 7, listOf(s(2, 6, "text_color", "#ff0000")),
+                                            caretOnly = true, off = setOf("text_color"))))
         // Over a selection the desktop's rule stands: typed over, the styles go.
         assertEquals(emptyList<String>(), typed("a next", "a Next ", 7, listOf(s(2, 6, "bold"))))
     }
@@ -280,6 +288,37 @@ class StylingTest {
                      chosen("abcd", "abXYcd", 4, mapOf("text_color" to "#0000ff"), listOf(s(0, 4, "text_color", "#ff0000"))))
         assertEquals("an empty value, or a style that takes none, is nothing", emptyList<String>(),
                      chosen("", "ok", 2, mapOf("text_color" to "", "bold" to "x")))
+    }
+
+    @Test
+    fun `a style turned off with nothing selected stays off what is typed next, glued on or inside its run`() {
+        // The owner's report on 1.2.0: ✕ in the colours, mid-word, and the
+        // next letters were red still, until a space (ISSUES_LOG, "An off
+        // the next letter missed").
+        fun off(old: String, new: String, caret: Int, spans: List<FormatSpan>, styles: Set<String>,
+                pending: Set<String> = emptySet(), values: Map<String, String> = emptyMap()) =
+            shape(spansAfterTyping(old, new, caret, spans, pending, values, off = styles))
+        val red = listOf(s(0, 2, "text_color", "#ff0000"))
+        assertEquals("glued on the red letters, the colour turned off", listOf("0-2:text_color=#ff0000"),
+                     off("ab", "abcd", 4, red, setOf("text_color")))
+        assertEquals("the highlight too", listOf("0-2:highlight=#fff3b0"),
+                     off("ab", "abcd", 4, listOf(s(0, 2, "highlight", "#fff3b0")), setOf("highlight")))
+        assertEquals("inside a red run, the letters typed are out of it",
+                     listOf("0-2:text_color=#ff0000", "4-6:text_color=#ff0000"),
+                     off("abcd", "abXYcd", 4, listOf(s(0, 4, "text_color", "#ff0000")), setOf("text_color")))
+        assertEquals("bold off on a bold-italic word leaves the new letters italic",
+                     listOf("0-2:bold_italic", "2-4:italic"),
+                     off("ab", "abcd", 4, listOf(s(0, 2, "bold_italic")), setOf("bold")))
+        assertEquals("underline and strike", listOf("0-2:strike", "0-2:underline"),
+                     off("ab", "abcd", 4, listOf(s(0, 2, "underline"), s(0, 2, "strike")), setOf("underline", "strike")))
+        assertEquals("its size and face", listOf("0-2:font_family=Georgia", "0-2:font_size=20"),
+                     off("ab", "abcd", 4, listOf(s(0, 2, "font_size", "20"), s(0, 2, "font_family", "Georgia")),
+                         setOf("font_size", "font_family")))
+        assertEquals("only the style turned off: the bold beside it goes on",
+                     listOf("0-4:bold", "0-2:text_color=#ff0000"),
+                     off("ab", "abcd", 4, red + s(0, 2, "bold"), setOf("text_color")))
+        assertEquals("a letter typed before the word is untouched, as it was", listOf("1-3:text_color=#ff0000"),
+                     off("ab", "xab", 1, red, setOf("text_color")))
     }
 
     @Test

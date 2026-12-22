@@ -7524,6 +7524,39 @@ def typing_styles(folder):
                   fixed, lambda got: got == ("One\nBold after", [(4, 8, "bold")]))
     back_to("Search notes")
 
+    # Turned off mid-word, a colour, a highlight and B stop at the next
+    # letter: glued on the styled ones, the letters wore them until a space
+    # (the owner's report on 1.2.0; ISSUES_LOG, "An off the next letter missed").
+    if not seed_inside([{"id": 1, "uid": "ts-off", "title": "Off", "body": "Go",
+                         "created": "2026-12-22 09:00:00", "updated": "2026-12-22 09:00:00"}],
+                       {"welcome_offered": True}, "Off"):
+        return
+    open_note("Off")
+    tap("Go", exact=True, wait=0.8)
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+    tap("A", exact=True, wait=0.8)
+    tap("Text colour 1", exact=True, wait=1.0)
+    tap("🖍", exact=True, wait=0.8)
+    tap("Highlight colour 1", exact=True, wait=1.0)
+    tap("B", exact=True, wait=0.8)
+    type_text(" ab")
+    for key in ("A", "🖍"):
+        tap(key, exact=True, wait=0.8)
+        tap("✕", exact=True, wait=1.0)
+    tap("B", exact=True, wait=0.8)
+    type_text("cd")
+    shot(folder, "63c-off-mid-word", "Go abcd")
+    keyboard_down()
+
+    def turned_off():
+        n = note_by_uid("ts-off") or {}
+        return n.get("body"), sorted((s["start"], s["end"], s["style"]) for s in n.get("formatting") or [])
+
+    check_settled("a colour, a highlight and B turned off mid-word stop at the next letter",
+                  turned_off,
+                  lambda got: got == ("Go abcd", [(2, 5, "bold"), (2, 5, "highlight"), (2, 5, "text_color")]))
+    back_to("Search notes")
+
 
 def comments_paste(folder):
     """A table's row pasted into the comments, which draw no table: left

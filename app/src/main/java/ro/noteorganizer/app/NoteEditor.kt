@@ -356,6 +356,35 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
     /** A colour, highlight, size or face chosen with nothing selected: waiting the same way, until taken away. */
     var pendingValues by mutableStateOf(emptyMap<String, String>())
 
+    /**
+     * Styles turned off with nothing selected -- B pressed again, ✕, Default:
+     * what is typed next goes without them, even glued onto a word that wears
+     * them or inside its run, until they are chosen again.
+     */
+    var pendingOff by mutableStateOf(emptySet<String>())
+
+    /** B, I, U or S pressed with nothing selected: on for what is typed next, or off if it was on. */
+    fun waitToggle(style: String) {
+        if (style in pending) {
+            pending = pending - style
+            pendingOff = pendingOff + style
+        } else {
+            pending = pending + style
+            pendingOff = pendingOff - style
+        }
+    }
+
+    /** A colour, size or face chosen with nothing selected; [value] null for ✕ or Default, which turns it off. */
+    fun waitValue(style: String, value: String?) {
+        if (value == null) {
+            pendingValues = pendingValues - style
+            pendingOff = pendingOff + style
+        } else {
+            pendingValues = pendingValues + (style to value)
+            pendingOff = pendingOff - style
+        }
+    }
+
     /** A line at the foot of the screen, from the editor. */
     fun say(message: String) = state.say(message)
 
@@ -1108,6 +1137,7 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
         // a stale one would style the next word typed in the new body.
         pending = emptySet()
         pendingValues = emptyMap()
+        pendingOff = emptySet()
         history.clear()
         made.clear()
         newest = null
@@ -1143,7 +1173,7 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
         // Otherwise the letters take styles as the desktop's text box gives
         // them, found from the caret ([spansAfterTyping]).
         spans = if (day != null) emptyList()
-                else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending, pendingValues, caretOnly)
+                else spansAfterTyping(body, next, caretIn(segment, typed), spans, pending, pendingValues, caretOnly, pendingOff)
         // The places and the lines' looks carried through the edit read at
         // the cursor, as the list's path reads Enter ([Editing.proseEdit]).
         follow(next, Editing.proseEdit(segment, typed.text, cursorOf(typed)))
@@ -2621,9 +2651,7 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
     val waits = !hasSelection && model.day == null
     fun apply(style: String) {
         if (!hasSelection) {
-            if (waits && style in PENDING_STYLES) {
-                model.pending = if (style in model.pending) model.pending - style else model.pending + style
-            }
+            if (waits && style in PENDING_STYLES) model.waitToggle(style)
             return
         }
         model.spans = toggleStyle(model.spans, from, to, style)
@@ -2632,8 +2660,7 @@ private fun FormatBar(model: EditorModel, onTable: () -> Unit) {
     /** A colour, size or face chosen, [value] null for ✕ or Default: over the selection, or waiting. */
     fun choose(style: String, value: String?) {
         if (!hasSelection) {
-            if (waits) model.pendingValues = if (value == null) model.pendingValues - style
-                                             else model.pendingValues + (style to value)
+            if (waits) model.waitValue(style, value)
             return
         }
         model.spans = if (value == null) clearStyle(model.spans, from, to, style)

@@ -129,9 +129,9 @@ val PENDING_VALUE_STYLES = setOf("text_color", "highlight", "font_size", "font_f
  * The styles after typing: [deleted] code points at [at] replaced by [typed], as the desktop's
  * text box leaves them, `_spread_typed_run` included. A run takes what lands between two of its
  * own letters, not at its start; letters glued onto a styled non-space [before] wear its styles
- * up to a space typed with them; [pending] and [pendingValues] go on everything typed until taken
- * away, a highlight never over a line's end; a word the keyboard [corrected] keeps what it wore
- * (ISSUES_LOG, "A word the keyboard corrected").
+ * up to a space typed with them; [pending] and [pendingValues] go on what is new, a highlight
+ * never over a line's end, and the styles turned [off] come off it; a word the keyboard
+ * [corrected] is not new, and keeps what it wore (ISSUES_LOG, "An off the next letter missed").
  */
 fun typedSpans(
     spans: List<FormatSpan>,
@@ -142,9 +142,15 @@ fun typedSpans(
     pending: Set<String> = emptySet(),
     pendingValues: Map<String, String> = emptyMap(),
     corrected: Boolean = false,
+    off: Set<String> = emptySet(),
 ): List<FormatSpan> {
     val k = typed.size
     val worn = if (corrected && deleted > 0) spans.filter { it.start <= at && it.end >= at + deleted } else emptyList()
+    // The first word typed ends at a space typed with it, or with what was typed.
+    val space = typed.indexOfFirst { PyText.isSpace(it) }
+    val word = at + if (space >= 0) space else k
+    // What is new: all of it, but for the word the keyboard typed again.
+    val fresh = if (corrected && deleted > 0) word else at
     val out = ArrayList<FormatSpan>(spans.size)
     for (span in spans) {
         // The stretch replaced taken out first, as the text box deletes a
@@ -162,32 +168,33 @@ fun typedSpans(
     }
     // A space typed first stops the styles there and then: up to it is nothing.
     if (k > 0 && before != null && !PyText.isSpace(before)) {
-        val space = typed.indexOfFirst { PyText.isSpace(it) }
-        val stop = at + if (space >= 0) space else k
         for (i in out.indices) {
             val span = out[i]
-            if (span.end == at) out[i] = span.copy(end = stop)
+            if (span.end == at) out[i] = span.copy(end = word)
         }
     }
     var result: List<FormatSpan> = out
     // The corrected word, up to a space typed with it, takes back what the old one wore.
-    if (worn.isNotEmpty() && k > 0) {
-        val space = typed.indexOfFirst { PyText.isSpace(it) }
-        val word = at + if (space >= 0) space else k
-        if (word > at) for (span in worn) result = setStyle(result, at, word, span.style, span.value)
-    }
-    if (k > 0) for (style in pending.filter { it in PENDING_STYLES }) result = setStyle(result, at, at + k, style)
-    if (k > 0) for ((style, value) in pendingValues) {
-        if (style !in PENDING_VALUE_STYLES || value.isEmpty()) continue
-        if (style != "highlight") {
-            result = setStyle(result, at, at + k, style, value)
-            continue
+    if (worn.isNotEmpty() && word > at) for (span in worn) result = setStyle(result, at, word, span.style, span.value)
+    val end = at + k
+    if (fresh < end) {
+        // Turned off with nothing selected: not glued on, not taken in by a run.
+        for (style in off) if (style in PENDING_STYLES || style in PENDING_VALUE_STYLES) {
+            result = clearStyle(result, fresh, end, style)
         }
-        var from = 0
-        for (i in 0..k) {
-            if (i < k && typed[i] != '\n'.code) continue
-            if (i > from) result = setStyle(result, at + from, at + i, style, value)
-            from = i + 1
+        for (style in pending.filter { it in PENDING_STYLES }) result = setStyle(result, fresh, end, style)
+        for ((style, value) in pendingValues) {
+            if (style !in PENDING_VALUE_STYLES || value.isEmpty()) continue
+            if (style != "highlight") {
+                result = setStyle(result, fresh, end, style, value)
+                continue
+            }
+            var from = fresh - at
+            for (i in from..k) {
+                if (i < k && typed[i] != '\n'.code) continue
+                if (i > from) result = setStyle(result, at + from, at + i, style, value)
+                from = i + 1
+            }
         }
     }
     return result.sortedWith(compareBy({ it.start }, { it.style }))
@@ -198,12 +205,14 @@ fun typedSpans(
  * from the caret -- what follows it is the old text's end -- and the styles moved by [typedSpans];
  * letters only taken away, at the caret, as Tk deletes them (a letter deleted beside its twin
  * took the twin's style). [caretOnly]: the field held a cursor, not a selection, before the edit,
- * so letters before it replaced are the keyboard's correction. Else [remapSpans].
+ * so letters before it replaced are the keyboard's correction. [off]: the styles turned off with
+ * nothing selected. Else [remapSpans].
  */
 fun spansAfterTyping(old: String, new: String, caret: Int, spans: List<FormatSpan>,
                      pending: Set<String> = emptySet(),
                      pendingValues: Map<String, String> = emptyMap(),
-                     caretOnly: Boolean = false): List<FormatSpan> {
+                     caretOnly: Boolean = false,
+                     off: Set<String> = emptySet()): List<FormatSpan> {
     val a = codePointsOf(old)
     val b = codePointsOf(new)
     val tail = b.size - caret
@@ -214,7 +223,7 @@ fun spansAfterTyping(old: String, new: String, caret: Int, spans: List<FormatSpa
     while (at < oldTail && at < caret && a[at] == b[at]) at++
     if (caret == at) return Paragraphs.moveSpans(spans, listOf(Paragraphs.Edit(at, oldTail - at, 0)))
     return typedSpans(spans, at, oldTail - at, b.copyOfRange(at, caret), if (at > 0) a[at - 1] else null,
-                      pending, pendingValues, corrected = caretOnly)
+                      pending, pendingValues, corrected = caretOnly, off = off)
 }
 
 /**

@@ -92,6 +92,34 @@ class EditorTypingTest {
     }
 
     @Test
+    fun `a colour or B turned off mid-word stops at the next letter, and chosen again goes on`() {
+        // The owner's report on 1.2.0: a colour chosen, "ab" typed red, ✕,
+        // and "cd" came red still, until a space.
+        val model = editor("Hello ")
+        model.waitValue("text_color", "#ff0000")
+        model.type("Hello ab", 8)
+        model.waitValue("text_color", null)
+        model.type("Hello abcd", 10)
+        assertEquals(listOf(FormatSpan(6, 8, "text_color", "#ff0000")), model.spans)
+        // Chosen again, it goes on the next letters, and no longer waits off.
+        model.waitValue("text_color", "#0000ff")
+        model.type("Hello abcde", 11)
+        assertEquals(listOf(FormatSpan(6, 8, "text_color", "#ff0000"), FormatSpan(10, 11, "text_color", "#0000ff")),
+                     model.spans)
+        assertTrue(model.pendingOff.isEmpty())
+        // B on, "xy" typed bold, B again: the next letter is plain.
+        val bold = editor("Go ")
+        bold.waitToggle("bold")
+        bold.type("Go xy", 5)
+        bold.waitToggle("bold")
+        bold.type("Go xyz", 6)
+        assertEquals(listOf(FormatSpan(3, 5, "bold")), bold.spans)
+        // Read again, nothing waits off either.
+        bold.reloadFrom(state.note(1)!!)
+        assertTrue(bold.pendingOff.isEmpty())
+    }
+
+    @Test
     fun `a word the keyboard corrected keeps its bold, through the editor and in a list's Enter`() {
         // Gboard replaced the word as the space came, and the bold went: read
         // as typing over a selection (ISSUES_LOG, "A word the keyboard corrected").
