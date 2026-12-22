@@ -15,6 +15,16 @@ package ro.noteorganizer.app
 enum class CellAlign { LEFT, CENTER, RIGHT }
 
 /**
+ * A "|" in a cell would divide it: kept as this bar, which divides nothing
+ * and, a symbol, is passed by as "|" is. It was "/" until 2026-12-22 (the
+ * owner's choice); the desktop's `PIPE_IN_CELL` is the same.
+ */
+const val PIPE_IN_CELL = "\u2502"
+
+/** [text] as a cell can hold it, each "|" kept as [PIPE_IN_CELL]: every road a cell's words come by asks it. */
+fun cellWords(text: String): String = text.replace("|", PIPE_IN_CELL)
+
+/**
  * A column's mechanics, as its separator cell spells them: the colons'
  * alignment, the hidden marker, and a [width] -- the cell's dashes and
  * colons counted, when there are more than three. Three or fewer is
@@ -327,9 +337,8 @@ class TableEdit(private val original: List<String>) {
     fun setCell(row: Int, column: Int, text: String): TableEdit {
         pad()
         if (row in rows.indices && column in 0 until columnCount) {
-            // A cell may not contain a pipe: it would split into two cells
-            // on the next read, silently changing the table's shape.
-            rows[row][column] = PyText.strip(text.replace("|", "/"))
+            // A pipe would split the cell on the next read ([cellWords]).
+            rows[row][column] = PyText.strip(cellWords(text))
             surgical = row to column
             touched = true
         }

@@ -350,7 +350,9 @@ presses.
 
 - A "|" typed in a table's cell became "/" without a word (the file
   format keeps "|" for the line between cells). It is said now, once
-  each time the cell is opened.
+  each time the cell is opened. (Since 2026-12-22 it is kept as "│", a
+  bar that divides nothing, and nothing needs saying: the owner's
+  choice, on both apps.)
 - A backup that was not one said "zip END header not found", the
   library's words. A file that is not a whole backup is said in words,
   and a backup protected by a password is said as that.

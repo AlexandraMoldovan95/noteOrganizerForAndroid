@@ -111,6 +111,13 @@ class PastingTest {
     }
 
     @Test
+    fun `a pasted cell's pipe arrives as the bar a cell keeps, the table two columns still`() {
+        // A "|" in a page's or Excel's cell divided it here, a column too many.
+        val pasted = Pasting.htmlToNote("<table><tr><td>rent|bills</td><td>sum</td></tr><tr><td>may</td><td>10</td></tr></table>")
+        assertEquals(listOf("rent${PIPE_IN_CELL}bills", "sum"), splitRow(pasted.text.split("\n")[0]))
+    }
+
+    @Test
     fun `a lone cell's colour and line breaks come with its words, and what follows keeps its line`() {
         val coloured = Pasting.htmlToNote("""<table><tr><td> <span style="color:#d32f2f">rent</span> due</td></tr></table>""")
         assertEquals("rent due", coloured.text)

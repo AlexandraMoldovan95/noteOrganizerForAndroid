@@ -229,12 +229,14 @@ class TablesTest {
     }
 
     @Test
-    fun `a pipe typed into a cell cannot split the table`() {
+    fun `a pipe typed into a cell cannot split the table, and stays a bar`() {
         // Left alone it would read as two cells next time, changing the
-        // table's shape without anyone asking.
+        // table's shape without anyone asking; it is kept as a bar that
+        // divides nothing, as the desktop's cell_words keeps it ("/" until 2026-12-22).
         val out = TableEdit(listOf("| a | b |")).setCell(0, 0, "one | two").lines()
         assertEquals(2, splitRow(out[0]).size)
-        assertEquals("one / two", splitRow(out[0])[0])
+        assertEquals("one $PIPE_IN_CELL two", splitRow(out[0])[0])
+        assertEquals("\u2502", PIPE_IN_CELL)
     }
 
     @Test
