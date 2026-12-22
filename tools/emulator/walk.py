@@ -8997,7 +8997,8 @@ def buttons_at_largest_letters(folder):
         shot(folder, "148e-table-bar-words-largest-letters", "More")
         # Add's two lines at the largest letters: every word on the screen, on
         # one line -- a choice's border would read as letters to glyphs_drawn,
-        # so a choice is told by its height beside the word "Row"'s.
+        # so a choice is told by its height beside the word "Row"'s: about 1.4
+        # times it on one line, with its padding and border, 2.3 on two.
         tap("Add", exact=True, wait=1.0)
         width = int((re.findall(r"(\d+)x\d+", adb("shell", "wm", "size")) or ["1080"])[-1])
         label = bounds("Row")
@@ -9005,7 +9006,7 @@ def buttons_at_largest_letters(folder):
         cut = []
         for word in choices:
             boxes = bounds(word)
-            if not boxes or not one or boxes[0][2] > width or boxes[0][3] - boxes[0][1] > 1.4 * one:
+            if not boxes or not one or boxes[0][2] > width or boxes[0][3] - boxes[0][1] > 1.9 * one:
                 cut.append("%s %s against a line of %s" % (word, boxes, one))
             elif word in ("Row", "Column") and glyphs_drawn(boxes[0]) != len(word):
                 cut.append("%s %s, %s letters" % (word, boxes, glyphs_drawn(boxes[0])))
