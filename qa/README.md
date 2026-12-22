@@ -269,12 +269,11 @@ removed when the repositories went public.
 
 The built app, driven the way a person would drive it — every tap aimed
 by the words on the screen, found fresh — and after each step the
-notebook the app wrote is read back through `run-as`. 80 parts and about
-685 checks (the full run of 20 December 2026, on the build tools'
-update: 684 passed, every part in `main()`'s order, in eight groups, each
-on an emulator started cold and stopped after it, by `walk_groups.py`; see
-below why. The one that failed was the walk's own, fixed, and its part
-walked again: [the run](WALK_RUNS.md)).
+notebook the app wrote is read back through `run-as`. 87 parts and about
+767 checks (the full run of 21 December 2026, on 1.2.0: all 767 passed,
+every part in `main()`'s order, in nine groups, each on an emulator
+started cold and stopped after it, by `walk_groups.py`; see below why:
+[the run](WALK_RUNS.md)).
 <!-- The desktop's site/build.py reads "N parts and about N checks" and
 "N tests across … suites" in this file: keep their words. -->
 The parts: a brand-new notebook, a notebook copied in, the
