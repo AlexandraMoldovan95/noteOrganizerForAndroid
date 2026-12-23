@@ -752,14 +752,46 @@ fun rowLinesPlan(lines: List<String>, row: Int, want: Int): List<CellWrite> {
 }
 
 /**
- * The lines a row is made by a drag on its edge, as the finger lifts:
- * what was drawn when the drag began, the drag, the cells' padding left
- * out. Counted from the file's lines, a cell whose words wrapped as they
- * were written in was drawn taller than the file held, and a drag short
- * of that moved nothing (the owner, on 1.2.1).
+ * The lines a row is drawn on while its edge is dragged, and written with
+ * when the finger lifts: its [lines], a line more or less for each line's
+ * height the finger has gone, never fewer than [floor] -- the most lines a
+ * cell's words take in the file, which a drag never hides ([rowLinesPlan]).
+ * Drawn as it goes, up as well as down, nothing moves after the lift (the
+ * owner, on 1.3.0).
  */
-fun rowLinesAtLift(drawnPx: Float, draggedPx: Float, paddingPx: Float, linePx: Float): Int =
-    Math.round((drawnPx + draggedPx - paddingPx) / linePx).coerceAtLeast(1)
+fun rowLinesDragged(lines: Int, draggedPx: Float, linePx: Float, floor: Int): Int =
+    maxOf(1, floor, lines + Math.round(draggedPx / linePx))
+
+/**
+ * The lines a row was drawn on when a finger took its edge, from its
+ * height: [paddingPx] above, below and the grid's line left out. Never
+ * fewer than [lines], the file's. A cell written in wraps its words onto
+ * more lines than the file holds; counted from the file, the drag began a
+ * row shorter than the one under the finger (the owner, on 1.2.1).
+ */
+fun rowLinesDrawn(lines: Int, drawnPx: Float, paddingPx: Float, linePx: Float): Int =
+    maxOf(lines, Math.round((drawnPx - paddingPx) / linePx))
+
+/**
+ * A cell's words as its field shows them, and as the field writes them
+ * back. The empty lines a taller row keeps at a cell's end are the row's
+ * height, not words: in the field, under its words, they drew the cell
+ * taller while it was written in than after. Shown without them, the
+ * cell keeps as many lines as it had when written.
+ */
+class CellField(text: String) {
+    private val lines = text.split("\n")
+    private val own = ownLines(lines).size
+
+    /** The words, without the empty lines after them. */
+    val shown: String = lines.take(own).joinToString("\n")
+
+    /** [words], typed in the field, with the empty lines that keep the cell as many lines as it had. */
+    fun written(words: String): String {
+        if (lines.size <= own) return words
+        return words + "\n".repeat(maxOf(0, lines.size - words.split("\n").size))
+    }
+}
 
 /**
  * How many lines a cut cell's words may take: its row's, when the row was

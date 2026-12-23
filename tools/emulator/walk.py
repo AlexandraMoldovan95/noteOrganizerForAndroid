@@ -3106,10 +3106,11 @@ def new_table(folder):
 
 
 def table_bar(folder):
-    """The table written in place, as Samsung Notes writes one: words typed
-    right in a cell, spaces and all, and one Undo for them; the bar's Add --
-    a line for rows, one for columns --, Align, Box, Split and Delete --
-    each read back from the file."""
+    """The table written in place, as Samsung Notes writes one: a cell
+    chosen by a tap and written in by a second, words typed right in it,
+    spaces and all, and one Undo for them; the bar's Add -- rows and columns
+    on one line --, Align, Box, Split and Delete -- each read back from the
+    file."""
     print("\n-- a table written in place --")
     body = "\n".join(["| Item | Cost |", "| --- | --- |", "| fuel | 120 |", "| tolls | 45 |"])
     if not seed_inside([{"id": 1, "uid": "tb-1", "title": "Bar", "body": body,
@@ -3126,7 +3127,13 @@ def table_bar(folder):
         return cell.strip() == "120" and len(cell) - len(cell.lstrip()) > len(cell) - len(cell.rstrip())
 
     open_note("Bar")
+    # A tap chooses the cell, the keyboard staying down; a second writes in it
+    # (the owner, on 1.3.0: the keyboard a choice raised was in a resize's way).
+    tap("fuel", exact=True, wait=1.5)
+    check("a tap chooses a cell -- its bar in sight, the keyboard down",
+          find("Add", exact=True) is not None and not keyboard_shown())
     tap("fuel", exact=True, wait=1.2)
+    check("tapped again, the chosen cell is written in, the keyboard up", keyboard_shown())
     type_text(" and oil")
     check_settled("words typed right in the cell, the spaces between them kept",
                   rows, lambda r: ["fuel and oil", "120"] in r)
@@ -3155,14 +3162,17 @@ def table_bar(folder):
           and max(columns_line) - min(columns_line) < 40 and min(columns_line) > max(rows_line), repr(lines_of))
     shot(folder, "63d-add-row-and-column", "Above")
     tap("Above", exact=True, wait=1.2)
+    # The new row's cell is the one chosen next; tapped, it is written in.
+    write_in_chosen()
     type_text("first")
-    check_settled("Add, Row, Above: a row over the cell, and it is the one written in next",
+    check_settled("Add, Row, Above: a row over the cell, and it is the one chosen next",
                   rows, lambda r: [x[0] for x in r] == ["Item", "---", "first", "fuel", "tolls"])
     choose_cell("Bar", "120")
     tap("Add", exact=True, wait=0.8)
     tap("Right", exact=True, wait=1.2)
+    write_in_chosen()
     type_text("EUR")
-    check_settled("Add, Column, Right: a column after the cell, written in next",
+    check_settled("Add, Column, Right: a column after the cell, chosen next",
                   rows, lambda r: ["fuel", "120", "EUR"] in r and len(r[0]) == 3)
     choose_cell("Bar", "120")
     tap("Align", exact=True, wait=0.8)
@@ -3223,7 +3233,7 @@ def table_bar(folder):
     # while the keyboard's link to it was being renewed for the rewritten
     # words, and was lost -- 4 of 50 tries on 1.1.0's build, 6 of 50 on the
     # next, none of 25 with no rewrite (2026-12-20, qa/WALK_RUNS.md).
-    tap("Item", exact=True, wait=1.2)
+    write_in_cell("Bar", "Item")
     adb("shell", "input", "text", "\\|")
     time.sleep(0.6)
     unsaid = says_soon("can't hold")
@@ -3244,8 +3254,10 @@ def table_resize(folder):
     makes the row taller -- an empty <br> line in its tallest cell -- and
     dragged back up the line goes, the words staying. Then a merge down,
     photographed: one cell, both cells' words in the one kept. Last, a
-    narrowed column's long words: a drag while they wrap keeps what was
-    drawn, and they wrap into the row's lines once another cell is chosen."""
+    narrowed column's long words: a drag while they wrap as written in
+    begins from what was drawn, the keyboard going down, and they wrap into
+    the row's lines once another cell is chosen; held, the row follows the
+    finger up before anything is written, and lifted, nothing moves."""
     print("\n-- a table's edges dragged, a merge down --")
     body = "\n".join(["| Item | Cost |", "| --- | --- |", "| fuel | 120 |", "| tolls | 45 |"])
     if not seed_inside([{"id": 1, "uid": "rs-1", "title": "Edges", "body": body,
@@ -3267,9 +3279,18 @@ def table_resize(folder):
         adb("shell", "input", "swipe", str(at[0]), str(at[1]), str(at[0] + dx), str(at[1] + dy), "900")
         time.sleep(0.8)
 
+    open_note("Edges")
+    below = bounds("tolls")
     choose_cell("Edges", "fuel")
     check("the chosen cell shows its edges' handles",
           find("Drag to change the column's width") is not None and find("Drag to change the row's height") is not None)
+    # A finger's size: the bottom one 48 dp wide, the right one its cell's height.
+    # And no taller than the cell: a handle of 48 dp made a row of one line taller once chosen.
+    wide, side, moved = (bounds_of_desc("Drag to change the row's height"),
+                         bounds_of_desc("Drag to change the column's width"), bounds("tolls"))
+    check("the handles are a finger's size, and choosing the cell leaves its row as tall as it was",
+          bool(wide and side and below and moved) and wide[2] - wide[0] >= 110 and side[3] - side[1] >= 70
+          and abs(moved[0][1] - below[0][1]) < 6, "%r %r %r %r" % (wide, side, below, moved))
     shot(folder, "66-handles", "fuel")
     drag("Drag to change the column's width", 220, 0)
     check_settled("dragged right, the column is wider: the separator's dashes", lines, lambda l: len(dashes(l)) >= 12)
@@ -3286,7 +3307,7 @@ def table_resize(folder):
 
     # "<5" typed: on its way, the cell holds "<" alone -- a merge's marker,
     # which written at once turned the cell into a merge under the finger.
-    choose_cell("Edges", "120")
+    write_in_cell("Edges", "120")
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     for _ in range(3):
         adb("shell", "input", "keyevent", "KEYCODE_DEL")
@@ -3335,10 +3356,24 @@ def table_resize(folder):
     line = height("cash")
     check("a narrowed column cuts long words on their one line while the row is not made taller",
           line > 0 and height(words) < 1.5 * line, "%r against a line of %r" % (height(words), line))
-    choose_cell("Narrow", words)
+    # Written in, the field wraps them onto four lines: the drag begins there.
+    write_in_cell("Narrow", words)
     drag("Drag to change the row's height", 0, 120)
     check_settled("dragged while its words wrapped, the row keeps more lines than they took (at least five)",
                   tall, lambda n: n >= 5)
+    check("a finger on the edge closes the cell's field: the keyboard goes down", not keyboard_shown())
+    # Written in again, its words where they were drawn, at the top of the
+    # taller cell, not centred in it; and what is typed keeps the row's lines.
+    made, shown_at = tall(), bounds(words)
+    tap(words, exact=True, wait=1.5)
+    field = bounds_of_desc("Cell")
+    check("written in after the drag, the cell's words stay where they were drawn",
+          bool(shown_at and field) and abs(field[1] - shown_at[0][1]) < 8, "%r %r" % (shown_at, field))
+    adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
+    type_text("x")
+    check_settled("typed in after the drag, the row keeps the lines it was made", tall, lambda n: n == made)
+    adb("shell", "input", "keyevent", "KEYCODE_DEL")
+    time.sleep(1.0)
     choose_cell("Narrow", "cash")
     got = tall()
     check("another cell chosen, the cut words wrap into the row's lines, all of them (its height)",
@@ -3350,6 +3385,31 @@ def table_resize(folder):
     keyboard_down()
     back(wait=1.0)
     shot(folder, "68b-narrow-unfolded", "cash")
+
+    # Held, not lifted: the row follows the finger up, as it went down, before
+    # anything is written; lifted, it is written as it was drawn and nothing
+    # moves (the owner, on 1.3.0: it shrank only once another cell was chosen).
+    choose_cell("Narrow", words)
+    grip = bounds_of_desc("Drag to change the row's height")
+    tall_before, high_before = tall(), height(words)
+    if grip and line > 0:
+        x, y = (grip[0] + grip[2]) // 2, (grip[1] + grip[3]) // 2
+        adb("shell", "input", "motionevent", "DOWN", str(x), str(y))
+        for step in range(1, 9):
+            adb("shell", "input", "motionevent", "MOVE", str(x), str(int(y - 2.5 * line * step / 8)))
+        time.sleep(0.8)
+        high_held, tall_held = height(words), tall()
+        shot(folder, "68c-held-up", "cash")
+        adb("shell", "input", "motionevent", "UP", str(x), str(int(y - 2.5 * line)))
+        time.sleep(1.5)
+        check("held, the row follows the finger up before anything is written: drawn shorter, the file as it was",
+              high_held <= high_before - 1.5 * line and tall_held == tall_before,
+              "%r px held against %r, %r lines in the file against %r" % (high_held, high_before, tall_held, tall_before))
+        check("lifted, the row is written as it was drawn, and nothing moves after",
+              abs(height(words) - high_held) < line / 2 and tall() < tall_before,
+              "%r px against %r held, %r lines" % (height(words), high_held, tall()))
+    else:
+        check("the chosen cell's bottom handle is on the screen", False, repr(grip))
     back_to("Search notes")
 
 
@@ -3425,14 +3485,15 @@ def merged_cells(folder):
     ok, said = frame_runs_down(tops[0], lows[0])
     check("a cell merged down, chosen, is framed down the row it covers too", ok, said)
     shot(folder, "66-merged-down-framed", "top")
-    # Its lower part, tapped, writes in the cell: it is that cell.
+    # Its lower part, tapped, chooses the cell, and tapped again writes in it: it is that cell.
     keyboard_down(patience=1.0)
     back(wait=1.0)
     x, y = (tops[0][0] + tops[0][2]) // 2, (lows[0][1] + lows[0][3]) // 2
-    adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(1.2)
+    for _ in range(2):
+        adb("shell", "input", "tap", str(x), str(y))
+        time.sleep(1.2)
     type_text("!")
-    check_settled("a tap on a merged cell's lower part writes in the merged cell",
+    check_settled("a tap on a merged cell's lower part chooses the merged cell, a second writes in it",
                   rows, lambda r: len(r) > 3 and r[2][0] == "top!" and r[3][0] == "^")
     choose_cell("Merged", "wide")
     tap("Merge", exact=True, wait=0.8)
@@ -3457,6 +3518,25 @@ def choose_cell(title, cell):
         back(wait=1.0)
     tap(cell, exact=True, wait=1.2)
     keyboard_down()
+
+
+def write_in_cell(title, cell):
+    """A cell chosen, then tapped again: written in, the keyboard up. A tap
+    only chooses a cell since the owner's report on 1.3.0, where the
+    keyboard a choice raised was in the way of every resize."""
+    choose_cell(title, cell)
+    tap(cell, exact=True, wait=1.2)
+
+
+def write_in_chosen():
+    """The chosen cell tapped again, found by its right edge's handle: a new
+    row's or column's cell has no words to be found by."""
+    box = bounds_of_desc("Drag to change the column's width")
+    if not box:
+        fail("write in the chosen cell: no cell chosen")
+        return
+    adb("shell", "input", "tap", str(box[0] - 40), str((box[1] + box[3]) // 2))
+    time.sleep(1.2)
 
 
 def cell_menu(folder):

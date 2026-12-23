@@ -2085,27 +2085,34 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                                 hexColor(hex)?.let { CellAt(row, column) to blend(it, palette.card, 0.45f) }
                             }.toMap()
                     }
-                    val writing = model.activeCell?.takeIf { it.firstLine == segment.firstLine }?.at
+                    val chosen = model.activeCell?.takeIf { it.firstLine == segment.firstLine }
+                    val writing = chosen?.takeIf { it.writing }?.at
                     TableView(
                         table = table,
                         modifier = Modifier.padding(vertical = 8.dp),
                         editing = true,
-                        onCellTap = { at -> chooseCell(model, segment, table, at) },
+                        onCellTap = { at ->
+                            chooseCell(model, segment, table, at)
+                            // Chosen, not written in: the keyboard down, a field elsewhere let go.
+                            if (model.activeCell?.writing != true) focusManager.clearFocus()
+                        },
                         place = model.props[segment.firstLine]?.align ?: "left",
                         highlights = fills,
                         found = here.mapNotNull { (it as? Finding.InCell)?.let { m -> CellAt(m.row, m.column) } }.toSet(),
                         current = (currentMatch as? Finding.InCell)?.takeIf { it.segment == index }
                             ?.let { CellAt(it.row, it.column) },
                         reveal = find.reveal,
-                        active = writing,
-                        editor = writing?.let { at -> { style -> CellEditor(model, segment, table, at, style) } },
+                        active = chosen?.at,
+                        editor = writing?.let { at -> { style, lines -> CellEditor(model, segment, table, at, style, lines) } },
                         onResizeColumn = { column, chars ->
                             model.editColumns(segment) { setColumnWidth(it, column, chars) }
                         },
-                        onResizeRow = { row, lines ->
-                            model.setRowLines(segment, row, lines)
-                            // The cell being written in may have gained or lost its empty lines.
-                            model.cellEpoch += 1
+                        onResizeRow = { row, lines -> model.setRowLines(segment, row, lines) },
+                        // A finger on an edge closes the cell's field: the keyboard is
+                        // not in the way of a resize, and the row is drawn as written.
+                        onResizeStart = {
+                            model.activeCell?.takeIf { it.writing }?.let { model.activeCell = it.copy(writing = false) }
+                            focusManager.clearFocus()
                         },
                     )
                 } else {
@@ -2193,7 +2200,7 @@ fun NoteEditor(state: AppState, openId: Int, beside: Boolean = false) {
                 // desktop opens it the moment the table is made.
                 val first = model.insertTable(rows, columns)
                 if (first != null && Editing.segments(model.body).any { it.table && it.drawn && it.firstLine == first }) {
-                    model.activeCell = ActiveCell(first, CellAt(0, 0))
+                    model.activeCell = ActiveCell(first, CellAt(0, 0), writing = true)
                 }
             },
             onDismiss = { tableAsk = false },
@@ -4058,12 +4065,14 @@ private fun cellTextAt(table: TableBlock, at: CellAt): String {
 }
 
 // ---- A table, written in place ----
-// The owner's way: a tap on a cell writes in it; a bar of one-word buttons over
-// the keyboard, the rarer things in More, not one wall of twenty-one buttons.
+// The owner's way: a tap on a cell chooses it, a second writes in it; a bar of
+// one-word buttons, the rarer things in More, not one wall of twenty-one buttons.
 
 /**
- * A cell tapped: chosen to write in -- or, a checkbox, ticked or unticked
- * there and then, as a box is, and chosen too, so the bar is at hand.
+ * A cell tapped: chosen, the keyboard staying down; tapped again, written
+ * in ([ActiveCell.writing]). A checkbox is ticked or unticked there and
+ * then, as a box is, and chosen too, so the bar is at hand -- never
+ * written in.
  */
 private fun chooseCell(model: EditorModel, segment: Editing.Segment, table: TableBlock, at: CellAt) {
     val cell = table.rows.getOrNull(at.row)?.getOrNull(at.column)
@@ -4071,30 +4080,33 @@ private fun chooseCell(model: EditorModel, segment: Editing.Segment, table: Tabl
     if (checked != null) {
         model.editTable(segment) { it.setCell(table.fileRow(at.row), at.column, if (checked) "[ ]" else "[x]") }
     }
+    val again = model.activeCell == ActiveCell(segment.firstLine, at)
+    // Chosen anew, the calculator's answer goes after its words, not where another cell's cursor was.
+    if (!again) model.cellCaret = null
     model.focus = null
-    model.activeCell = ActiveCell(segment.firstLine, at)
+    model.activeCell = ActiveCell(segment.firstLine, at, writing = again && checked == null)
     model.cellEpoch += 1
 }
 
 /**
- * The words of the cell being written in, typed right in the cell. The
- * field keeps its own copy as it is typed -- the cell trims its ends when
- * it is written, and read back on every letter, the space before the next
- * word was gone before the word was. A line break is the cell's `<br>`; a
- * pipe, which would split the cell in two, is kept as a bar that divides
- * nothing ([cellWords]).
+ * The words of the cell being written in, typed right in the cell, on the
+ * [lines] it is drawn on, without a taller row's empty lines ([CellField]).
+ * The field keeps its own copy as typed: read back from the trimmed cell on
+ * every letter, the space before the next word went. A line break is the
+ * cell's `<br>`; a pipe is kept as a bar that divides nothing ([cellWords]).
  */
 @Composable
 private fun CellEditor(model: EditorModel, segment: Editing.Segment, table: TableBlock, at: CellAt,
-                       style: TextStyle) {
+                       style: TextStyle, lines: Int) {
     val palette = LocalPalette.current
     val key = Triple(segment.firstLine, at, model.cellEpoch)
+    val field = remember(key) { CellField(cellTextAt(table, at).replace(LINE_BREAK, "\n")) }
     var draft by remember(key) {
-        val text = cellTextAt(table, at).replace(LINE_BREAK, "\n")
+        val text = field.shown
         // At the end of the words, not under the empty lines a row made
         // taller keeps: typed there, the words went to its last line. After
         // the calculator wrote in, after what it wrote.
-        val end = (model.cellCaretNext ?: text.trimEnd('\n').length).coerceIn(0, text.length)
+        val end = (model.cellCaretNext ?: text.length).coerceIn(0, text.length)
         model.cellCaretNext = null
         model.cellCaret = end
         mutableStateOf(TextFieldValue(text, TextRange(end)))
@@ -4116,10 +4128,11 @@ private fun CellEditor(model: EditorModel, segment: Editing.Segment, table: Tabl
             following.typed(draft.text, clean, next.selection.end)
             draft = next.copy(text = clean)
             model.cellCaret = next.selection.end
-            model.typeInCell(segment, table, at, clean, next.selection.end)
+            model.typeInCell(segment, table, at, field.written(clean), next.selection.end)
         },
         onTextLayout = following::laidOut,
         textStyle = style,
+        minLines = lines,
         cursorBrush = SolidColor(palette.accent),
         keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
         modifier = Modifier.fillMaxWidth().focusRequester(typing).semantics { contentDescription = said }
@@ -4146,10 +4159,12 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
     // a cell's colour belongs to the whole note.
     val wholeNote = model.day == null
     var open by remember(segment.firstLine, at) { mutableStateOf<String?>(null) }
+    // A change from the bar leaves the cell as it was: written in, or only chosen.
+    val writing = model.activeCell?.writing == true
     fun edit(moveTo: CellAt? = at, change: (TableEdit) -> TableEdit) {
         model.editTable(segment, change = change)
         open = null
-        model.activeCell = moveTo?.let { ActiveCell(segment.firstLine, it) }
+        model.activeCell = moveTo?.let { ActiveCell(segment.firstLine, it, writing) }
         model.cellEpoch += 1
     }
 
@@ -4160,7 +4175,7 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
             "add" -> Column {
                 ChoiceRow {
                     ChoiceLabel(stringResource(R.string.tb_row))
-                    // The new row is where the cell was, or under it: written in next.
+                    // The new row is where the cell was, or under it: chosen next.
                     Choice(stringResource(R.string.tb_above)) { edit(at) { it.insertRowBefore(row) } }
                     Choice(stringResource(R.string.tb_below)) { edit(CellAt(at.row + 1, at.column)) { it.insertRowAfter(row) } }
                 }
@@ -4180,7 +4195,7 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
                 fun merge(from: CellAt, up: Boolean) {
                     val kept = model.mergeCells(segment, from, up)
                     open = null
-                    model.activeCell = ActiveCell(segment.firstLine, kept ?: at)
+                    model.activeCell = ActiveCell(segment.firstLine, kept ?: at, writing)
                     model.cellEpoch += 1
                 }
                 for (choice in mergeChoices(table, at)) {
