@@ -240,19 +240,22 @@ Grouped by what the app does; when each item arrived is in the
     line it stops at. The 1,000 are the whole note's: a table
     past what the tables above it drew is shown so too, and says why.
     A new one inserted from a size grid, its first cell open to type. A
-    cell is written in place, in the table, and a bar over the keyboard,
-    shaped on Samsung Notes', changes the rest: rows and columns added
-    or removed, merge and split, highlight, alignment, a checkbox. A
+    tap chooses a cell, the keyboard down, and a second writes in it, in
+    place, in the table; a bar, shaped on Samsung Notes', changes the
+    rest: rows and columns added or removed, merge and split, highlight,
+    alignment, a checkbox. A
     merge joins a cell with the one on its left, right, above or below
     (every way round since 2026-10-25), keeps both cells' words and their
     styles, as the desktop's does, and a merge down is drawn as one cell,
     its words in the middle of the rows it covers; every edit carries each
     cell's styles with it
     ([why](ISSUES_LOG.md#ports-read-side-by-side-with-the-desktop-they-came-from)).
-    The chosen cell's right and bottom edges are dragged for its column's
-    width and its row's height, which keeps what was drawn as the finger
-    lifts; a row made taller lets a narrowed column's words wrap onto its
-    lines ([why](ISSUES_LOG.md#a-drag-that-counted-the-files-lines)). Its
+    The chosen cell's right and bottom edges, handles a finger's size, are
+    dragged for its column's width and its row's height; the row follows
+    the finger up and down as it will be written, and nothing moves after
+    the lift; a row made taller lets a narrowed column's words wrap onto
+    its lines ([why](ISSUES_LOG.md#a-drag-that-counted-the-files-lines),
+    [and](ISSUES_LOG.md#a-cell-chosen-was-a-cell-written-in)). Its
     More: the table's place on the page; a column wider, narrower,
     fitted to its words — one column or all of them — hidden and shown
     again; a numbered caption under the table and a line above it; and
