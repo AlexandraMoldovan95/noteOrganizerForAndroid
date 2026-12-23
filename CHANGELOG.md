@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.3.1](#131--2026-12-23--a-row-that-follows-the-finger) | 2026-12-23 | A row that follows the finger |
 | [1.3.0](#130--2026-12-22--a-tables-words-in-sight) | 2026-12-22 | A table's words in sight |
 | [1.2.1](#121--2026-12-22--a-style-turned-off-where-you-are) | 2026-12-22 | A style turned off where you are |
 | [1.2.0](#120--2026-12-21--a-guide-and-the-menus-in-sight) | 2026-12-21 | A guide, and the menus in sight |
@@ -73,6 +74,37 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.3.1] — 2026-12-23 — A row that follows the finger
+
+What the owner found trying 1.3.0 on her phone, from Internal testing,
+before it went further: 1.3.0 stays there, and 1.3.1 is the version that
+reaches everyone, with all of 1.2.0, 1.2.1 and 1.3.0 in it. PATCH moves:
+a table is worked differently, but it does nothing it could not before.
+
+### Changed
+
+- **A tap chooses a table cell, a second writes in it.** The first tap
+  frames the cell and shows its handles and the table's bar, the keyboard
+  down; a tap on the chosen cell opens it to type. The keyboard came up
+  with every choice, over the handles a finger had come for.
+- **Add's rows and columns on one line.** ＋ Add shows Row: Above, Below
+  and Column: Left, Right side by side where the screen has room, and on
+  two lines where it does not.
+
+### Fixed
+
+- **A row dragged follows the finger, up as well as down.** Every cell of
+  the row is drawn at the height the finger has reached, without the
+  stutter a drag had, and lifted, the row keeps what was drawn; dragged
+  up, it shrank only once another cell was chosen.
+- **A cell written in keeps its words where they are drawn.** In a row
+  made taller, they sat in the middle of the cell while it was written in
+  and jumped to its top when it was left.
+- **The table's handles are a finger's size.** The one under a cell was a
+  sliver a finger beside it missed, moving the note instead.
 
 ---
 

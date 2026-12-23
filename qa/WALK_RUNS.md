@@ -10,6 +10,23 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.3.1, on the morning of 2026-12-23, one run of the debug build of
+its code (versionCode 28): `walk_groups.py` walked all 87 parts in nine
+groups, each on an emulator started cold: 789 of 790 passed. The one was
+the walk's own: `seeded` still wrote in the October budget's cell with
+one tap, which since 1.3.1 only chooses a cell, so the "1600" typed went
+nowhere. Every other step that types after a tap was read, and none was
+a cell's. Written in as the table parts write, chosen and tapped again,
+`brand_new` and `seeded` were walked again on an emulator started cold:
+all 47 passed. Every part gave the same count of checks as in 1.3.0's
+run but two: `table_resize`, 21 where it gave 14, for the handles' size,
+a row's height kept as its cell is chosen, the keyboard put down by a
+drag, the field on the cell's lines, and a row held up under the finger,
+then lifted; and `table_bar`, 20 where it gave 18, for a tap that
+chooses and a second that writes. Their photographs were looked at: the
+handles, the row held up with its words on four lines and the keyboard
+down, and Add's choices on one line.
+
 For 1.3.0, on the night of 2026-12-22, one run of the debug build of
 its code (versionCode 27): `walk_groups.py` walked all 87 parts in nine
 groups, each on an emulator started cold: all 781 passed. Every part
