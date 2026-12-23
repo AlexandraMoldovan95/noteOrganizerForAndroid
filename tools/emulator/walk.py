@@ -7247,9 +7247,14 @@ def table_extras(folder):
     back_to("Search notes")
     # From a cell of the FIRST column, so a fit of that column alone would
     # leave the second at the "---" Unhide gave it.
+    # To the words, four letters each, where the floor of eight and a cell's
+    # lines joined once made the box wider than its words (the owner, 1.3.0).
     menu("fuel", "Fit all columns to their words")
-    check_settled("Autofit all fits every column, not only the one tapped",
-                  separator, lambda s: s == "| -------- | -------- |", first=0)
+    check_settled("Autofit all fits every column to its words, not only the one tapped",
+                  separator, lambda s: s == "| ---- | ---- |", first=0)
+    check("...and each word fitted is drawn whole, none of them cut short",
+          all(find(word, exact=True) for word in ("Item", "Cost", "fuel", "120")))
+    shot(folder, "52b-fitted", "fuel")
     back_to("Search notes")
 
     menu("fuel", "Add a line above the table")
