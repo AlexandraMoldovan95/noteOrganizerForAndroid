@@ -1170,9 +1170,9 @@ def seeded(folder):
     # A table, edited from one cell.
     open_note("October budget")
     shot(folder, "11-table", "October budget", "rent", "1500")
-    # Written right in the cell, as Samsung Notes writes it: tapped, the
-    # cell takes the cursor at its end.
-    tap("1500", wait=1.2)
+    # Written right in the cell, as Samsung Notes writes it: chosen, then
+    # tapped again, the cell takes the cursor at its end.
+    write_in_cell("October budget", "1500")
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     for _ in range(4):
         adb("shell", "input", "keyevent", "KEYCODE_DEL")
