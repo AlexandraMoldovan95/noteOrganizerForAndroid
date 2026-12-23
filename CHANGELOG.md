@@ -105,6 +105,12 @@ a table is worked differently, but it does nothing it could not before.
   and jumped to its top when it was left.
 - **The table's handles are a finger's size.** The one under a cell was a
   sliver a finger beside it missed, moving the note instead.
+- **Fit makes a column as wide as its words.** Fit this column and Fit all
+  columns, in the table's More, left the box wider than its words: they
+  counted a cell's lines side by side, the empty lines of a row made
+  taller among them, and never went under eight letters. A column now fits
+  its widest line, four letters at least, and widening one column of a
+  table made on the phone no longer changes the width of the others.
 
 ---
 

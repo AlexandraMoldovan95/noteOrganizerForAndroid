@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and eighteen
+**the code**, or in **the design**. Twenty-nine of the hundred and nineteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-23](#a-fit-that-counted-what-the-file-pads) | code | Fit this column and Fit all left a table's box wider than its words: Fit counted what the file is padded by (a cell's lines joined, `<br>` and all, the floor of eight), not the widest line the grid draws; and a separator put in gave every other column that count, so one column made wider moved the rest. The desktop had both | A count kept for one purpose is a guess for another: when the drawing learns a rule, ask what else works out the same width |
 | [2026-12-23](#a-cell-chosen-was-a-cell-written-in) | design | Resizing a table row on 1.3.0 felt stuck: choosing a cell raised the keyboard, its field sat in the cell's middle while the drawn words sat at its top, a drag up showed nothing until the lift, and the handle was a sliver | A gesture is photographed while the finger is still down; a control that resizes must not change the size of what it sits in |
 | [2026-12-22](#a-drag-that-counted-the-files-lines) | code | A table row dragged taller grew in the first column only and shrank back on the next cell: in a narrowed column a cell's words wrap while written in, and the drag counted from the file's one line, below what was drawn; left, the words were cut to "…" again | A gesture measures what the person sees; a rule for drawing that holds while a cell is edited holds after it too, or the edit was a preview |
 | [2026-12-22](#an-off-the-next-letter-missed) | code | A colour, a highlight or B turned off with nothing selected, mid-word: the next letters of the word wore it still, until a space, because the rule that letters glued onto a styled word wear its styles took the old letters' style | Turning a style off is a choice to hold, not the absence of one; a check that types a space after every switch never tests the switch alone |
@@ -143,6 +144,40 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## A fit that counted what the file pads
+
+**2026-12-23.** The owner, on 1.3.1 before it went out: Fit this column
+and Fit all columns left the box wider than its words, and she had to drag
+it back to what she wanted. My own answer a moment before had told her Fit
+did exactly what a drag cannot.
+
+Fit took its width from `layoutWidths`, the count the file is padded by
+so its columns line up as text: a cell's every line joined, `<br>` and
+all, the spaces its alignment needs, and the desktop's floor of eight. The
+grid draws something else, a cell's widest line (`charWidths`). A row made
+taller pads its cells with empty lines, so "fuel" in it, stored
+`fuel<br><br>`, fitted to twelve; a cell of two lines fitted to both side
+by side; a short word to eight. The desktop's Autofit had the same
+mechanism from the same function, while its drawing had learnt the rule in
+a comment of its own, "a multi-line cell is as wide as its widest line".
+
+The sweep by the mechanism found a second road. A table with no
+separator, as the phone makes them, gets one at the first column changed,
+and every other column was given that same count as its width: one column
+made wider moved the rest, a long cell drawn wrapped at the cap went out
+on one line.
+
+Fit now takes the grid's own widths, four at least, the fewest dashes
+that read back as a width, and a separator put in gives no column a width
+it was not asked for. Both apps, in the same change.
+
+**The lesson:** one count can serve two purposes -- how the file is
+padded, how wide the grid draws -- and a function kept for one is a guess
+for the other. When the drawing learns a rule, ask what else works out the
+same width.
 
 ---
 
