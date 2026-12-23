@@ -174,6 +174,17 @@ Fit now takes the grid's own widths, four at least, the fewest dashes
 that read back as a width, and a separator put in gives no column a width
 it was not asked for. Both apps, in the same change.
 
+The fix's own photograph found one more thing. The walk read "fuel" whole
+off the screen's words, but chosen, the cell's right handle covered its
+"l": the handles' bars sat 7 dp in from the cell's edge, farther than the
+6 dp of padding its words leave, and in a column no wider than its words
+the bar lay over the last letter (the bottom one, over the last line). It
+was so in any column its words fill, since 1.3.1's handles; a snug Fit made
+it the usual case. The bars now sit in the padding, by the frame. The walk
+counts the cell's ink chosen and left: 352 against 442 before, no less
+chosen than left after. uiautomator's box for the word could not tell: the
+handle over it cut the box.
+
 **The lesson:** one count can serve two purposes -- how the file is
 padded, how wide the grid draws -- and a function kept for one is a guess
 for the other. When the drawing learns a rule, ask what else works out the
