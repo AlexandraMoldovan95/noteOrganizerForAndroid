@@ -3370,6 +3370,10 @@ def table_resize(folder):
     field = bounds_of_desc("Cell")
     check("written in after the drag, the cell's words stay where they were drawn",
           bool(shown_at and field) and abs(field[1] - shown_at[0][1]) < 8, "%r %r" % (shown_at, field))
+    # Its field on all the cell's lines, not on its words' four: else the row
+    # shrank under the finger while written in, its words still at the top.
+    check("...and its row as tall as it was drawn: the field on all of the cell's lines",
+          bool(shown_at and field) and abs(field[3] - shown_at[0][3]) < 8, "%r %r" % (shown_at, field))
     adb("shell", "input", "keyevent", "KEYCODE_MOVE_END")
     type_text("x")
     check_settled("typed in after the drag, the row keeps the lines it was made", tall, lambda n: n == made)
