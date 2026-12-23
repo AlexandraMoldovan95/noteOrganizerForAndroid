@@ -3151,15 +3151,16 @@ def table_bar(folder):
     tap("Undo", exact=True, wait=1.5)
 
     choose_cell("Bar", "fuel")
-    # One Add for rows and columns, each on its own line, under its word: a
-    # column's ⊞ alone did not say it added (the owner, on 1.2.1).
+    # One Add for rows and columns: a column's ⊞ alone did not say it added
+    # (the owner, on 1.2.1). Rows and columns on one line where they fit, each
+    # after its word (hers, on 1.3.0); at the largest letters, two lines.
     tap("Add", exact=True, wait=0.8)
-    lines_of = {word: bounds(word) for word in ("Row", "Above", "Below", "Column", "Left", "Right")}
-    rows_line = [lines_of[w][0][1] for w in ("Row", "Above", "Below") if lines_of[w]]
-    columns_line = [lines_of[w][0][1] for w in ("Column", "Left", "Right") if lines_of[w]]
-    check("Add opens a line for rows and one for columns, each under its word",
-          len(rows_line) == 3 and len(columns_line) == 3 and max(rows_line) - min(rows_line) < 40
-          and max(columns_line) - min(columns_line) < 40 and min(columns_line) > max(rows_line), repr(lines_of))
+    order = ("Row", "Above", "Below", "Column", "Left", "Right")
+    lines_of = {word: bounds(word) for word in order}
+    found = [lines_of[w][0] for w in order if lines_of[w]]
+    check("Add opens rows' and columns' choices on one line, each after its word",
+          len(found) == 6 and max(b[1] for b in found) - min(b[1] for b in found) < 40
+          and all(found[i][2] <= found[i + 1][0] for i in range(5)), repr(lines_of))
     shot(folder, "63d-add-row-and-column", "Above")
     tap("Above", exact=True, wait=1.2)
     # The new row's cell is the one chosen next; tapped, it is written in.

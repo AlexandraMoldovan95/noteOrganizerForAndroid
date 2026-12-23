@@ -4170,16 +4170,17 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
 
     Column(Modifier.fillMaxWidth().background(palette.sidebar)) {
         when (open) {
-            // One Add for rows and columns, each on a line of its own: a
-            // column's ⊞ alone did not say it added (the owner, on 1.2.1).
-            "add" -> Column {
-                ChoiceRow {
+            // One Add for rows and columns: a column's ⊞ alone did not say it
+            // added (the owner, on 1.2.1). Rows and columns on one line where
+            // they fit, each kept whole, on two where they do not (hers, on 1.3.0).
+            "add" -> ChoiceRow {
+                ChoiceGroup {
                     ChoiceLabel(stringResource(R.string.tb_row))
                     // The new row is where the cell was, or under it: chosen next.
                     Choice(stringResource(R.string.tb_above)) { edit(at) { it.insertRowBefore(row) } }
                     Choice(stringResource(R.string.tb_below)) { edit(CellAt(at.row + 1, at.column)) { it.insertRowAfter(row) } }
                 }
-                ChoiceRow {
+                ChoiceGroup {
                     ChoiceLabel(stringResource(R.string.tb_column))
                     Choice(stringResource(R.string.tb_left)) { edit(at) { it.insertColumnAfter(at.column - 1) } }
                     Choice(stringResource(R.string.tb_right)) { edit(CellAt(at.row, at.column + 1)) { it.insertColumnAfter(at.column) } }
@@ -4268,6 +4269,12 @@ private fun ChoiceRow(content: @Composable () -> Unit) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) { content() }
+}
+
+/** Choices that stay on one line with their label when a [ChoiceRow] wraps. */
+@Composable
+private fun ChoiceGroup(content: @Composable () -> Unit) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { content() }
 }
 
 /** What a line of choices is about, before them: as tall as a choice, not one itself. */
