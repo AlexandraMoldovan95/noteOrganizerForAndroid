@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and seventeen
+**the code**, or in **the design**. Twenty-nine of the hundred and eighteen
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-23](#a-cell-chosen-was-a-cell-written-in) | design | Resizing a table row on 1.3.0 felt stuck: choosing a cell raised the keyboard, its field sat in the cell's middle while the drawn words sat at its top, a drag up showed nothing until the lift, and the handle was a sliver | A gesture is photographed while the finger is still down; a control that resizes must not change the size of what it sits in |
 | [2026-12-22](#a-drag-that-counted-the-files-lines) | code | A table row dragged taller grew in the first column only and shrank back on the next cell: in a narrowed column a cell's words wrap while written in, and the drag counted from the file's one line, below what was drawn; left, the words were cut to "…" again | A gesture measures what the person sees; a rule for drawing that holds while a cell is edited holds after it too, or the edit was a preview |
 | [2026-12-22](#an-off-the-next-letter-missed) | code | A colour, a highlight or B turned off with nothing selected, mid-word: the next letters of the word wore it still, until a space, because the rule that letters glued onto a styled word wear its styles took the old letters' style | Turning a style off is a choice to hold, not the absence of one; a check that types a space after every switch never tests the switch alone |
 | [2026-12-21](#a-mark-the-letters-grew-past) | code | At the phone's largest letters the marks in boxes of fixed size were cut: the tab bar's, the ≡ menu's, the table bar's and its More sheet's, the find bar's; each was sized as words are, its box was not | A box in dp holding letters in sp is a box the letters can outgrow; a photograph is looked at whole, and a sweep by the code's shape is checked against one |
@@ -145,6 +146,49 @@ Findings still open, and those closed since, are at the
 
 ---
 
+## A cell chosen was a cell written in
+
+**2026-12-23.** The owner, on 1.3.0 from Internal testing: dragging a
+table row's handle felt heavy and stuck; the keyboard came up as if she
+meant to write when she only meant to resize; made big, a cell would not
+come back down to its words; and it settled only once another cell was
+chosen. Before, she said, it was more fluid.
+
+A probe on the emulator, before any change, photographed the drag while
+the finger was still down, and found four mechanisms, none of them in the
+drag's arithmetic:
+
+- Choosing a cell opened it for writing: the keyboard rose with every
+  choice, and every resize made the cell's field again and raised it again.
+- The field a cell is written in sat in the cell's middle, while the
+  words drawn once it is left sit at its top: in a taller row they floated
+  and jumped up when the cell was left. That jump was what "it settles
+  only later" looked like.
+- While dragged, the row could only grow, a height it could not go under;
+  a drag up showed nothing until the finger lifted.
+- The bottom handle took 84 × 27 px of the screen, under a third of a
+  finger, and a finger beside it took the note or the words.
+
+On the emulator 70% of the frames drawn during a drag were late.
+
+A tap now chooses a cell, the keyboard down, and a second writes in it,
+as spreadsheets on phones do (her choice, of two). A finger on an edge
+closes the field. While the finger is down the row is drawn on the lines
+it will be written with (`rowLinesDragged`), up as well as down, from the
+lines drawn under the finger (`rowLinesDrawn`), and nothing moves after
+the lift. The field shows the words without the row's empty lines, on as
+many lines as the cell is drawn on, and writes them back (`CellField`).
+The handles are a finger's size -- the right one no taller than its
+cell: at 48 dp it made a row of one line taller once chosen, seen in the
+fix's first photograph. Frames late during a drag: 5 to 9%.
+
+**The lesson:** a gesture that "feels heavy" can be several mechanisms at
+once, and a probe that photographs it while the finger is still down
+separates them; the drag's own numbers were right. And a control that
+resizes must not change the size of what it sits in.
+
+---
+
 ## A drag that counted the file's lines
 
 **2026-12-22.** The owner, on 1.2.1: the handle under a chosen table
@@ -163,7 +207,8 @@ Her first column held short words, which never wrapped. The desktop's
 drag was never wrong: it measures the row from where the pointer is.
 
 The row now keeps the height it was drawn at as the finger lifts
-(`rowLinesAtLift`). And, her choice, a narrowed column's words wrap into
+(`rowLinesAtLift`; since 2026-12-23 `rowLinesDrawn`, [here](#a-cell-chosen-was-a-cell-written-in)).
+And, her choice, a narrowed column's words wrap into
 the lines their row was made taller by, "…" only where they still do
 not fit (`unfoldInto`); a row nobody made taller is cut as before. A
 cell's empty last lines are the row's height, not words. The desktop

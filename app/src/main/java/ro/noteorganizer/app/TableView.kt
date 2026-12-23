@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -28,6 +27,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,7 +40,9 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -110,16 +112,22 @@ private val CELL_PAD_V = 5.dp
 /** What a row adds to its lines: the padding above and below them, and the grid line under it. */
 private val ROW_EXTRA = CELL_PAD_V * 2 + 1.dp
 
-/** A cell being written in: its table, by the body line the table starts on, and the cell. */
-data class ActiveCell(val firstLine: Int, val at: CellAt)
+/**
+ * The chosen cell: its table, by the body line the table starts on, and the
+ * cell. A tap chooses it, framed with its edges' handles and the table's bar,
+ * the keyboard down; [writing] once it is tapped again, its field open. A
+ * choice that raised the keyboard put it in the way of every resize (the
+ * owner, on 1.3.0).
+ */
+data class ActiveCell(val firstLine: Int, val at: CellAt, val writing: Boolean = false)
 
 /**
  * [found] are the cells the find bar matched, [current] the one it is on,
  * outlined as the desktop boxes it, and [reveal] counts the requests to
  * scroll it into sight, sideways too. [place] is where the table sits --
- * left, centred or right, its lines' alignment -- and [highlights] the cells
- * a highlight covers whole. [active] is the cell being written in, outlined
- * and drawn by [editor] right in the cell, unless it is a checkbox a tap ticks.
+ * left, centred or right -- and [highlights] the cells a highlight covers.
+ * [active] is the chosen cell, outlined, drawn by [editor] while written in
+ * (told the lines it is drawn on), unless a checkbox a tap ticks.
  */
 @Composable
 fun TableView(
@@ -133,15 +141,16 @@ fun TableView(
     place: String = "left",
     highlights: Map<CellAt, Color> = emptyMap(),
     active: CellAt? = null,
-    editor: (@Composable (TextStyle) -> Unit)? = null,
+    editor: (@Composable (style: TextStyle, lines: Int) -> Unit)? = null,
     onResizeColumn: ((column: Int, chars: Int) -> Unit)? = null,
     onResizeRow: ((row: Int, lines: Int) -> Unit)? = null,
+    onResizeStart: (() -> Unit)? = null,
 ) {
     if (table.rows.isEmpty() || table.columns.isEmpty()) return
 
-    // A drag on the chosen cell's edge, as it goes: the column and the
-    // pixels dragged; the row, its height when the drag began, and the
-    // pixels. Drawn at once, written when the finger lifts.
+    // A drag on the chosen cell's edge: the column and the pixels the finger
+    // has gone; the row, its lines drawn when the drag began, and the pixels.
+    // Drawn at once, as it will be written when the finger lifts.
     val density = LocalDensity.current
     var widthDrag by remember { mutableStateOf<Pair<Int, Float>?>(null) }
     var heightDrag by remember { mutableStateOf<Triple<Int, Int, Float>?>(null) }
@@ -175,20 +184,24 @@ fun TableView(
     ) {
         table.rows.forEachIndexed { r, row ->
             val isHeader = r < table.headerRows
-            // Taller as the edge is dragged down; shorter only once written,
-            // since a row never draws shorter than what its cells hold.
-            val taller = heightDrag?.takeIf { it.first == r }?.let { (_, base, px) -> base + px }
             // A row whose cell is merged down draws over the rows under it,
             // where its words are centred ([drop]); an earlier one over a later.
-            val mergesDown = row.indices.any { cc -> row[cc] != null && table.swallowedBy[CellAt(r + 1, cc)] == CellAt(r, cc) }
+            fun downFrom(cc: Int) = row[cc] != null && table.swallowedBy[CellAt(r + 1, cc)] == CellAt(r, cc)
+            val mergesDown = row.indices.any { downFrom(it) }
             // The row's lines, as the file holds them: a row made taller keeps
             // empty lines in a cell, which a cut cell's words may wrap into.
             val rowLines = row.filterNotNull().maxOfOrNull { it.lines.size } ?: 1
+            // Dragged, the row is drawn on the lines it will be written with,
+            // up or down as the finger goes ([rowLinesDragged]).
+            val drag = heightDrag?.takeIf { it.first == r }
+            val dragged = drag?.third
+            val floor = row.indices.filter { row[it] != null && !downFrom(it) }
+                .maxOfOrNull { ownLines(row[it]!!.lines).size } ?: 1
+            val shown = if (drag == null) rowLines else rowLinesDragged(drag.second, drag.third, linePx, floor)
             Row(modifier = Modifier
                 .zIndex(if (mergesDown) (table.rows.size - r).toFloat() else 0f)
-                .then(if (taller != null) Modifier.heightIn(min = with(density) { taller.toDp() }) else Modifier)
                 .height(IntrinsicSize.Min)
-                .onSizeChanged { if (heightDrag?.first != r) rowHeights[r] = it.height }) {
+                .onSizeChanged { rowHeights[r] = it.height }) {
                 var c = 0
                 while (c < row.size) {
                     val column = table.columns.getOrNull(c)
@@ -231,13 +244,13 @@ fun TableView(
                     // desktop; the separator's colons only travel with it (read, a
                     // ":---:" column drew centred here and left everywhere else).
                     val align = cell.align
-                    val writing = here == active && cell.checked == null
+                    val writing = here == active && cell.checked == null && editor != null
                     // The chosen cell's edges: its last column's width, its row's height.
                     val edge = last - 1
                     val resizing = here == active && onResizeColumn != null && onResizeRow != null
                     val widthGrip = if (!resizing) null else EdgeDrag(
-                        start = { widthDrag = edge to 0f },
-                        moved = { px -> widthDrag = edge to ((widthDrag?.second ?: 0f) + px) },
+                        start = { onResizeStart?.invoke(); widthDrag = edge to 0f },
+                        moved = { px -> widthDrag = edge to px },
                         done = {
                             val px = widthDrag?.second ?: 0f
                             widthDrag = null
@@ -247,14 +260,19 @@ fun TableView(
                         },
                     )
                     val heightGrip = if (!resizing) null else EdgeDrag(
-                        start = { heightDrag = Triple(r, rowHeights[r] ?: 0, 0f) },
-                        moved = { px -> heightDrag = heightDrag?.let { it.copy(third = it.third + px) } },
+                        start = {
+                            // From the row under the finger, before its field closes ([rowLinesDrawn]).
+                            val drawn = rowLinesDrawn(rowLines, (rowHeights[r] ?: 0).toFloat(),
+                                                      with(density) { ROW_EXTRA.toPx() }, linePx)
+                            onResizeStart?.invoke()
+                            heightDrag = Triple(r, drawn, 0f)
+                        },
+                        moved = { px -> heightDrag = heightDrag?.copy(third = px) },
                         done = {
                             val drag = heightDrag
                             heightDrag = null
-                            // As tall as it was drawn when the finger lifted ([rowLinesAtLift]).
-                            val want = if (drag == null) rowLines else rowLinesAtLift(
-                                drag.second.toFloat(), drag.third, with(density) { ROW_EXTRA.toPx() }, linePx)
+                            // Written as it was drawn when the finger lifted: nothing moves after.
+                            val want = if (drag == null) rowLines else rowLinesDragged(drag.second, drag.third, linePx, floor)
                             if (want != rowLines) onResizeRow?.invoke(r, want)
                         },
                     )
@@ -267,10 +285,12 @@ fun TableView(
                     // Cut to its column, its words wrap into the lines its row was
                     // made taller by ([unfoldInto]); merged down, it keeps its own.
                     val cut = column?.width != null
-                    val unfold = if (below.isEmpty()) unfoldInto(cell.lines, rowLines, cut && cell.checked == null) else 0
+                    val unfold = if (below.isEmpty()) unfoldInto(cell.lines, shown, cut && cell.checked == null) else 0
+                    // While its row is dragged, every other cell is drawn as tall as the row will be.
+                    val tall = if (dragged != null && below.isEmpty() && unfold == 0) shown else 0
                     CellBox(cell, span, align, isHeader, editing,
                             found = here in found, current = here == current || here == active, reveal = reveal,
-                            fill = highlights[here], clip = cut, unfold = unfold,
+                            fill = highlights[here], clip = cut, unfold = unfold, tall = tall,
                             editor = if (writing) editor else null,
                             drop = if (writing) 0.dp else drop,
                             reach = with(density) { covered.toDp() },
@@ -298,7 +318,8 @@ private fun CellBox(
     fill: Color? = null,
     clip: Boolean = false,
     unfold: Int = 0,
-    editor: (@Composable (TextStyle) -> Unit)? = null,
+    tall: Int = 0,
+    editor: (@Composable (style: TextStyle, lines: Int) -> Unit)? = null,
     joinsAbove: Boolean = false,
     drop: androidx.compose.ui.unit.Dp = 0.dp,
     reach: androidx.compose.ui.unit.Dp = 0.dp,
@@ -370,8 +391,12 @@ private fun CellBox(
             },
         ) {
             if (cell == null) return@Box
+            // The lines the cell is drawn on: written in, its field takes as
+            // many, its words where they are drawn; centred in a taller cell,
+            // they moved when the cell was left (the owner, on 1.3.0).
+            val lines = maxOf(unfold, tall).takeIf { it > 0 } ?: cell.lines.size
             if (editor != null) {
-                editor(style)
+                editor(style, lines)
                 return@Box
             }
             Text(
@@ -380,7 +405,7 @@ private fun CellBox(
                 text = when (cell.checked) {
                     true -> "☑"
                     false -> "☐"
-                    null -> (if (unfold > 0) ownLines(cell.lines) else cell.lines).joinToString("\n")
+                    null -> (if (unfold > 0 || tall > 0) ownLines(cell.lines) else cell.lines).joinToString("\n")
                 },
                 style = style,
                 modifier = Modifier.offset(y = drop),
@@ -389,7 +414,7 @@ private fun CellBox(
                 // made taller: then they wrap into its lines, the row's height.
                 softWrap = !clip || unfold > 0,
                 maxLines = if (unfold > 0) unfold else Int.MAX_VALUE,
-                minLines = if (unfold > 0) unfold else 1,
+                minLines = maxOf(unfold, tall, 1),
                 overflow = if (clip) androidx.compose.ui.text.style.TextOverflow.Ellipsis
                            else androidx.compose.ui.text.style.TextOverflow.Clip,
             )
@@ -404,41 +429,52 @@ private fun CellBox(
     }
 }
 
-/** A drag on one of the chosen cell's edges: [moved] in pixels as the finger goes, [done] when it lifts. */
+/**
+ * A drag on one of the chosen cell's edges: [moved] with the pixels the
+ * finger has gone since it took the edge, [done] when it lifts.
+ */
 private class EdgeDrag(val start: () -> Unit, val moved: (Float) -> Unit, val done: () -> Unit)
 
 /**
- * A handle on an edge of the chosen cell: a short bar in the accent, on a
- * touch area a little larger than it. [across] is the bottom edge's, dragged
- * up and down; otherwise the right edge's, dragged sideways. The drag is the
- * handle's own, so the table does not scroll under it, nor the note.
+ * A handle on an edge of the chosen cell: a bar in the accent on a finger's
+ * touch area. [across] is the bottom edge's, dragged up and down; else the
+ * right edge's. The drag is its own, so neither table nor note scrolls under
+ * it. The finger is read on the screen, not in the handle, which moves with
+ * its edge: in it, a field closing under the finger counted as the drag.
  */
 @Composable
 private fun Grip(drag: EdgeDrag, across: Boolean, label: String, modifier: Modifier) {
     val palette = LocalPalette.current
     val now by rememberUpdatedState(drag)
+    var origin by remember { mutableStateOf(Offset.Zero) }
+    var from by remember { mutableFloatStateOf(0f) }
+    fun onScreen(at: Offset) = if (across) origin.y + at.y else origin.x + at.x
     Box(
         modifier
-            .size(if (across) 32.dp else 18.dp, if (across) 16.dp else 30.dp)
+            // The right edge's as tall as its cell, no taller: 48 dp of it made a row of one line taller once chosen.
+            .then(if (across) Modifier.size(48.dp, 24.dp) else Modifier.width(24.dp).fillMaxHeight())
             .semantics { contentDescription = label }
+            .onGloballyPositioned { origin = it.positionInWindow() }
             .pointerInput(across) {
+                val begin = { at: Offset -> from = onScreen(at); now.start() }
                 if (across) {
-                    detectVerticalDragGestures(onDragStart = { now.start() }, onDragEnd = { now.done() },
-                                               onDragCancel = { now.done() }) { change, amount ->
+                    detectVerticalDragGestures(onDragStart = begin, onDragEnd = { now.done() },
+                                               onDragCancel = { now.done() }) { change, _ ->
                         change.consume()
-                        now.moved(amount)
+                        now.moved(onScreen(change.position) - from)
                     }
                 } else {
-                    detectHorizontalDragGestures(onDragStart = { now.start() }, onDragEnd = { now.done() },
-                                                 onDragCancel = { now.done() }) { change, amount ->
+                    detectHorizontalDragGestures(onDragStart = begin, onDragEnd = { now.done() },
+                                                 onDragCancel = { now.done() }) { change, _ ->
                         change.consume()
-                        now.moved(amount)
+                        now.moved(onScreen(change.position) - from)
                     }
                 }
             },
-        contentAlignment = Alignment.Center,
+        contentAlignment = if (across) Alignment.BottomCenter else Alignment.CenterEnd,
     ) {
-        Box(Modifier.size(if (across) 20.dp else 4.dp, if (across) 4.dp else 18.dp)
+        Box(Modifier.padding(bottom = if (across) 6.dp else 0.dp, end = if (across) 0.dp else 7.dp)
+            .size(if (across) 20.dp else 4.dp, if (across) 4.dp else 18.dp)
             .clip(RoundedCornerShape(2.dp)).background(palette.accent))
     }
 }

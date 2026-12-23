@@ -521,14 +521,43 @@ class TablesTest {
     }
 
     @Test
-    fun `a row dragged keeps the height it was drawn at as the finger lifted, not the file's lines`() {
+    fun `a row dragged is drawn on the lines it will be written with, up as well as down`() {
+        // Lines of 40 px: a drag of a line and a bit is a line more; under half a line, none.
+        assertEquals(3, rowLinesDragged(lines = 2, draggedPx = 45f, linePx = 40f, floor = 1))
+        assertEquals(2, rowLinesDragged(lines = 2, draggedPx = 15f, linePx = 40f, floor = 1))
+        // Up: lines fewer, as the finger goes -- down to the words a cell holds, not past them.
+        assertEquals(5, rowLinesDragged(lines = 8, draggedPx = -120f, linePx = 40f, floor = 1))
+        assertEquals(2, rowLinesDragged(lines = 8, draggedPx = -400f, linePx = 40f, floor = 2))
+        // Past its top: one line, never none.
+        assertEquals(1, rowLinesDragged(lines = 3, draggedPx = -400f, linePx = 40f, floor = 0))
+    }
+
+    @Test
+    fun `a drag begins from the lines the row was drawn on, not the file's`() {
         // A cell written in, its words wrapped onto four lines of 40 px, 11 px of padding:
-        // the file holds one line, and a drag of 30 px more makes the row five lines, not two.
-        assertEquals(5, rowLinesAtLift(drawnPx = 171f, draggedPx = 30f, paddingPx = 11f, linePx = 40f))
-        // Not written in, one line drawn: a drag of a line and a bit is two lines, as before.
-        assertEquals(2, rowLinesAtLift(drawnPx = 51f, draggedPx = 45f, paddingPx = 11f, linePx = 40f))
-        // Dragged up past its top: one line, never none.
-        assertEquals(1, rowLinesAtLift(drawnPx = 51f, draggedPx = -400f, paddingPx = 11f, linePx = 40f))
+        // the file holds one line, and the drag begins from four.
+        assertEquals(4, rowLinesDrawn(lines = 1, drawnPx = 171f, paddingPx = 11f, linePx = 40f))
+        // Not written in, drawn as the file holds it.
+        assertEquals(1, rowLinesDrawn(lines = 1, drawnPx = 51f, paddingPx = 11f, linePx = 40f))
+        // Never fewer than the file's.
+        assertEquals(3, rowLinesDrawn(lines = 3, drawnPx = 51f, paddingPx = 11f, linePx = 40f))
+    }
+
+    @Test
+    fun `a cell's field shows its words without the row's empty lines, and writes them back`() {
+        // A row made taller: its empty lines are not words, and the field shows none.
+        val tall = CellField("paid by card\n\n\n")
+        assertEquals("paid by card", tall.shown)
+        // Written back, the cell keeps its four lines: Enter at the end takes one of them.
+        assertEquals("paid by card more\n\n\n", tall.written("paid by card more"))
+        assertEquals("paid by card\n\n\n", tall.written("paid by card\n"))
+        // Words longer than the lines it had: no empty lines added, none taken from the words.
+        assertEquals("a\nb\nc\nd\ne", tall.written("a\nb\nc\nd\ne"))
+        // A cell without empty lines at its end writes what was typed, as before.
+        assertEquals("fuel\n", CellField("fuel").written("fuel\n"))
+        // An empty cell that holds a taller row's lines stays as many lines.
+        assertEquals("", CellField("\n\n").shown)
+        assertEquals("x\n\n", CellField("\n\n").written("x"))
     }
 
     @Test
