@@ -3440,6 +3440,36 @@ def inked_lines(box):
     return bands
 
 
+def cell_ink(near, frame=None):
+    """The chosen cell's box around the point [near] -- its accent frame -- and
+    the dark ink inside it, read from the screen's raw pixels; given [frame],
+    the ink inside that box. A node's box will not do: a handle over the words
+    cuts the box uiautomator gives them. (None, -1) when unread."""
+    raw = adb("exec-out", "screencap", binary=True)
+    if len(raw) < 16:
+        return None, -1
+    w, h = struct.unpack_from("<II", raw, 0)
+    head = len(raw) - w * h * 4
+    if head < 12 or w <= 0 or h <= 0:
+        return None, -1
+
+    def px(x, y):
+        at = head + (y * w + x) * 4
+        return raw[at:at + 3]
+
+    if frame is None:
+        xs = range(max(0, near[0] - 160), min(w, near[0] + 161))
+        ys = range(max(0, near[1] - 160), min(h, near[1] + 161))
+        hits = [(x, y) for y in ys for x in xs if max(px(x, y)) - min(px(x, y)) > 80]
+        if not hits:
+            return None, -1
+        frame = (min(x for x, _ in hits), min(y for _, y in hits),
+                 max(x for x, _ in hits), max(y for _, y in hits))
+    ink = sum(1 for y in range(frame[1], frame[3] + 1) for x in range(frame[0], frame[2] + 1)
+              if sum(px(x, y)) < 250)
+    return frame, ink
+
+
 def frame_runs_down(top_box, lower_box):
     """Whether the chosen cell's frame runs down the row it swallowed: the
     most saturated colour left of its words, on its own row, is found again
@@ -7254,7 +7284,15 @@ def table_extras(folder):
                   separator, lambda s: s == "| ---- | ---- |", first=0)
     check("...and each word fitted is drawn whole, none of them cut short",
           all(find(word, exact=True) for word in ("Item", "Cost", "fuel", "120")))
+    # Chosen, the fitted cell shows all its word: the handles' bars lay over its
+    # last letter, seen in this part's photograph. Its ink, chosen and left.
+    at = find("fuel", exact=True)
+    frame, chosen = cell_ink(at) if at else (None, -1)
     shot(folder, "52b-fitted", "fuel")
+    tap("120", exact=True, wait=1.2)
+    _, left = cell_ink(at, frame) if frame else (None, -1)
+    check("...and chosen, its handles hide none of its word: as much ink as when it is left",
+          frame is not None and chosen > 0 and chosen >= left, "%r: chosen %r, left %r" % (frame, chosen, left))
     back_to("Search notes")
 
     menu("fuel", "Add a line above the table")
