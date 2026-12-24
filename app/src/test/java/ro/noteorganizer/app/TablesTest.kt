@@ -790,24 +790,60 @@ class TablesTest {
                      "| -------- | --- |", unhideAllColumns(hidden)[1])
         assertEquals("a width set shows the column again", "| -------- | ------ |", setColumnWidth(hidden, 1, 6)[1])
         val bare = listOf("| Item | Cost |", "| fuel | 120 |")
-        assertEquals(listOf(bare[0], "| -------- | -------- |", bare[1]), autofitColumn(bare, 0))
-        assertEquals(listOf(bare[0], "| ---------- | -------- |", bare[1]), setColumnWidth(bare, 0, 10))
+        assertEquals(listOf(bare[0], "| ---- | --- |", bare[1]), autofitColumn(bare, 0))
+        assertEquals(listOf(bare[0], "| ---------- | --- |", bare[1]), setColumnWidth(bare, 0, 10))
         val long = listOf("| Item | Cost |", "| --- | --- |", "| a much longer item | 1 |")
         assertEquals("autofit measures the data, never the separator",
                      "| ------------------ | --- |", autofitColumn(long, 0)[1])
         val widened = listOf("| A | B |", "| -------------- | --- |", "| x | y |")
-        assertEquals("a column widened by hand fits back to its words",
-                     "| -------- | --- |", autofitColumn(widened, 0)[1])
+        assertEquals("a column widened by hand fits back to its words, four at least",
+                     "| ---- | --- |", autofitColumn(widened, 0)[1])
     }
 
     @Test
     fun `autofit all fits every shown column in one pass and leaves a hidden one hidden`() {
         val table = listOf("| Item | Cost | Note |", "| -------------- | ~ | --- |", "| a much longer item | 1 | x |")
-        assertEquals(listOf(table[0], "| ------------------ | ~ | -------- |", table[2]), autofitAllColumns(table))
+        assertEquals(listOf(table[0], "| ------------------ | ~ | ---- |", table[2]), autofitAllColumns(table))
         val bare = listOf("| Item | Cost |", "| fuel | 120 |")
         assertEquals("a table without a separator gets one, each column fitted",
-                     listOf(bare[0], "| -------- | -------- |", bare[1]), autofitAllColumns(bare))
+                     listOf(bare[0], "| ---- | ---- |", bare[1]), autofitAllColumns(bare))
         assertEquals("fitting all is fitting each, column by column",
                      autofitColumn(autofitColumn(table, 0), 2), autofitAllColumns(table))
+    }
+
+    @Test
+    fun `fit takes a column's widest line as the grid draws it, not the cell's lines joined`() {
+        // The owner, on 1.3.0: Fit left the box wider than its words. A row made
+        // taller pads its cells with empty `<br>` lines, and Fit counted them.
+        val taller = listOf("| Item | Cost |", "| --- | --- |", "| fuel<br><br> | 120 |")
+        assertEquals("\"fuel\" in a taller row, four, not twelve", "| ---- | --- |", autofitColumn(taller, 0)[1])
+        val twoLines = listOf("| Item | Cost |", "| --- | --- |", "| Oil change<br>every 10,000 km | 120 |")
+        assertEquals("the widest of its lines", "| --------------- | --- |", autofitColumn(twoLines, 0)[1])
+        val centred = listOf("| Item | Cost |", "| --- | --- |", "| fuel |  12000  |")
+        assertEquals("a centred cell's spaces are not drawn", "| --- | ----- |", autofitColumn(centred, 1)[1])
+        val merged = listOf("| Item | Cost |", "| --- | --- |", "| a cell across both columns | < |", "| fuel | 120 |")
+        assertEquals("a cell across columns is left out, as the grid leaves it out",
+                     "| ---- | --- |", autofitColumn(merged, 0)[1])
+        val ticked = listOf("| Ok | Task |", "| --- | --- |", "| [x] | fuel |")
+        assertEquals("a checkbox and a short word, four, the fewest dashes that are a width",
+                     "| ---- | --- |", autofitColumn(ticked, 0)[1])
+        for (table in listOf(taller, twoLines, merged, ticked)) {
+            assertEquals("all of them fitted as each is: $table",
+                         autofitColumn(autofitColumn(table, 0), 1), autofitAllColumns(table))
+        }
+    }
+
+    @Test
+    fun `a separator put in gives no column a width it was not asked for`() {
+        // The phone's own tables have none. Put in, it gave every column the
+        // padding's count: a long cell, drawn wrapped at the cap, went out on one
+        // line the moment the column beside it was made wider.
+        val bare = listOf("| Item | Note |", "| fuel | a note far longer than the twenty-six a column grows to |")
+        val wider = setColumnWidth(bare, 0, 10)
+        assertEquals(listOf(bare[0], "| ---------- | --- |", bare[1]), wider)
+        assertEquals("the other column drawn as before", parseTable(bare).drawnChars(1), parseTable(wider).drawnChars(1))
+        val hidden = hideColumn(bare, 1)
+        assertEquals("| --- | ~ |", hidden[1])
+        assertEquals("the column left in sight drawn as before", parseTable(bare).drawnChars(0), parseTable(hidden).drawnChars(0))
     }
 }

@@ -10,6 +10,17 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.3.1 again, on the night of 2026-12-24, after Fit was made to fit
+a column to its words and a chosen cell's handle bars were moved by its
+frame: one run of the debug build of its code (versionCode 28), all 87
+parts in nine groups, each on an emulator started cold: all 792 passed.
+Every part gave the same count of checks as in the run below but one:
+`table_extras`, 11 where it gave 9, for each fitted word drawn whole,
+and a fitted cell, chosen, showing as much of its word as when it is
+left. Its photographs were looked at: "fuel" fitted and whole, its
+handles by the frame, and the handles, the row held up and the table's
+bar at the largest letters as before.
+
 For 1.3.1, on the morning of 2026-12-23, one run of the debug build of
 its code (versionCode 28): `walk_groups.py` walked all 87 parts in nine
 groups, each on an emulator started cold: 789 of 790 passed. The one was

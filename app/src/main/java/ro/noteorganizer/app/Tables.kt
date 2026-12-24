@@ -841,10 +841,10 @@ fun separatorCells(columns: List<TableColumn>): List<String> = columns.map { col
 /**
  * A column's width, hidden flag or fit changed by rewriting the separator
  * line alone -- or putting one under the first row when the table has
- * none, each column at its laid-out width. No data row is re-padded, so
- * no style in the table moves: the desktop's `_grid_column_mechanics`,
- * which learnt that a column drag through a full re-format took every
- * cell's colour with it.
+ * none, no column given a width it was not asked for. No data row is
+ * re-padded, so no style in the table moves: the desktop's
+ * `_grid_column_mechanics`, which learnt that a column drag through a
+ * full re-format took every cell's colour with it.
  */
 fun withColumnMechanics(lines: List<String>, change: (MutableList<TableColumn>, List<List<String>>, List<List<CellAlign>>) -> Unit): List<String> {
     if (lines.isEmpty()) return lines
@@ -852,8 +852,10 @@ fun withColumnMechanics(lines: List<String>, change: (MutableList<TableColumn>, 
     val data = lines.filterIndexed { i, _ -> i != at }
     val rows = data.map { splitRow(it) }
     val aligns = data.map { cellAlignments(it) }
+    // A separator put in holds no widths: the other columns go on drawn as they
+    // were (ISSUES_LOG "A fit that counted what the file pads").
     val columns = if (at >= 0) parseSeparator(lines[at]).toMutableList()
-                  else layoutWidths(rows, aligns).map { TableColumn(null, false, it) }.toMutableList()
+                  else MutableList(rows.maxOfOrNull { it.size } ?: 0) { TableColumn(null, false) }
     change(columns, rows, aligns)
     val count = rows.maxOfOrNull { it.size } ?: 0
     while (columns.size < count) columns.add(TableColumn(null, false))
@@ -867,10 +869,20 @@ fun setColumnWidth(lines: List<String>, column: Int, width: Int): List<String> =
     if (column in cols.indices) cols[column] = cols[column].copy(width = maxOf(4, width), hidden = false)
 }
 
+/**
+ * The width Fit gives each column: its widest line as the grid draws it
+ * ([TableBlock.charWidths]), four at least, the fewest dashes that read
+ * back as a width. Not [layoutWidths], the padding's count: ISSUES_LOG
+ * "A fit that counted what the file pads".
+ */
+private fun fitWidths(lines: List<String>): List<Int> = parseTable(lines).charWidths.map { maxOf(4, it) }
+
 /** A column fitted to what it holds: the desktop's "Autofit column width". */
-fun autofitColumn(lines: List<String>, column: Int): List<String> = withColumnMechanics(lines) { cols, rows, aligns ->
-    val widths = layoutWidths(rows, aligns)
-    if (column in cols.indices && column in widths.indices) cols[column] = cols[column].copy(width = widths[column], hidden = false)
+fun autofitColumn(lines: List<String>, column: Int): List<String> {
+    val widths = fitWidths(lines)
+    return withColumnMechanics(lines) { cols, _, _ ->
+        if (column in cols.indices && column in widths.indices) cols[column] = cols[column].copy(width = widths[column], hidden = false)
+    }
 }
 
 /**
@@ -880,9 +892,11 @@ fun autofitColumn(lines: List<String>, column: Int): List<String> = withColumnMe
  * stays hidden: a selection never holds one, and "fit them all" is not a
  * request to bring one back.
  */
-fun autofitAllColumns(lines: List<String>): List<String> = withColumnMechanics(lines) { cols, rows, aligns ->
-    val widths = layoutWidths(rows, aligns)
-    for (c in cols.indices) if (c in widths.indices && !cols[c].hidden) cols[c] = cols[c].copy(width = widths[c])
+fun autofitAllColumns(lines: List<String>): List<String> {
+    val widths = fitWidths(lines)
+    return withColumnMechanics(lines) { cols, _, _ ->
+        for (c in cols.indices) if (c in widths.indices && !cols[c].hidden) cols[c] = cols[c].copy(width = widths[c])
+    }
 }
 
 /** A column hidden; [unhideAllColumns] shows them again. */

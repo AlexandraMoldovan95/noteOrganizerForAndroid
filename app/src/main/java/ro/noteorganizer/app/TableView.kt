@@ -473,7 +473,9 @@ private fun Grip(drag: EdgeDrag, across: Boolean, label: String, modifier: Modif
             },
         contentAlignment = if (across) Alignment.BottomCenter else Alignment.CenterEnd,
     ) {
-        Box(Modifier.padding(bottom = if (across) 6.dp else 0.dp, end = if (across) 0.dp else 7.dp)
+        // In the cell's padding, by its frame: farther in, the bar lay over the
+        // last letter of a column fitted to its words.
+        Box(Modifier.padding(bottom = if (across) 1.dp else 0.dp, end = if (across) 0.dp else 2.dp)
             .size(if (across) 20.dp else 4.dp, if (across) 4.dp else 18.dp)
             .clip(RoundedCornerShape(2.dp)).background(palette.accent))
     }
