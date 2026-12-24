@@ -7,8 +7,8 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and twenty
-are about the checking. A few words carry a sense of their own here (a
+**the code**, or in **the design**. Twenty-nine of the hundred and
+twenty-one are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
 
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-25](#a-merged-cell-with-no-room) | code | On the desktop, long words in a cell merged across columns were cut short and Autofit made it narrower; Insert column right on it went inside it, splitting it. The phone's Fit, Add and Delete had the same: a merged cell's words wrapped in its columns' own widths, a row or column added inside it split it, and its first row or column deleted made the cell before it swallow the one after | A merged cell spans what other cells are measured by: every operation that counts per column or row must ask what it does to it |
 | [2026-12-24](#a-merged-cell-that-was-still-two) | code | A cell merged down showed the line between its old rows, lit its lower part alone at a tap, and had the first row's handles, the bottom one in the middle of the cell; a merge of a row made taller put its empty lines between the words, which held the row taller than any handle reached. The desktop joined the same way, and kept the old edges as rules to grab inside a merged cell | A merge promises the cells are one: when one sign of the old cells is found, look for the others in everything drawn per cell |
 | [2026-12-23](#a-fit-that-counted-what-the-file-pads) | code | Fit this column and Fit all left a table's box wider than its words: Fit counted what the file is padded by (a cell's lines joined, `<br>` and all, the floor of eight), not the widest line the grid draws; and a separator put in gave every other column that count, so one column made wider moved the rest. The desktop had both | A count kept for one purpose is a guess for another: when the drawing learns a rule, ask what else works out the same width |
 | [2026-12-23](#a-cell-chosen-was-a-cell-written-in) | design | Resizing a table row on 1.3.0 felt stuck: choosing a cell raised the keyboard, its field sat in the cell's middle while the drawn words sat at its top, a drag up showed nothing until the lift, and the handle was a sliver | A gesture is photographed while the finger is still down; a control that resizes must not change the size of what it sits in |
@@ -147,6 +148,45 @@ Findings still open, and those closed since, are at the
 [end](#still-open).
 
 ---
+
+## A merged cell with no room
+
+**2026-12-25.** The owner, on the desktop: long words written in a cell
+merged across columns were cut short, Autofit made its column narrower,
+and again after she dragged it wider; Insert column right on the merged
+cell put every new column left of the one she had clicked. The desktop's
+story is in its own
+[issues log](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/ISSUES_LOG.md#a-merged-cell-with-no-room).
+Two reviews of the tables, one for each app, asked for afterwards, read the
+phone's for the same mechanisms and found them, and one more.
+
+The widths: a cell merged across columns is left out of every column's
+width ("it would stretch one column for text not in it"), and nothing gave
+it room afterwards, so its words wrapped in what its columns' other cells
+needed, and Fit, which counts those widths, did the same. The adds: Add,
+Column right, asked for the chosen cell's column plus one, and a merged
+cell's column is its first, so the column went inside it, and an empty
+cell there took the merge's `<` after it as its own: the merge moved onto
+the empty cell. Row below did the same with `^`. The deletes: a merged
+cell's first column deleted, its `<` moved onto the cell before it, which
+then swallowed the cell after; its first row deleted, its `^` moved up
+under the cell above.
+
+A cell merged across columns now has the room its widest line needs, a
+line between two of its columns counted as room it has: what its columns
+lack is shared evenly among those it spans with no set width, none past
+the 26 characters a column wraps at (`roomyChars`, `shareSpanRoom`). Fit
+gives it that room past the columns it is not fitting, as drawn; Wider,
+Narrower and a column's handle count from the width drawn. Row below and
+Column right go after the whole merged cell, and a row or column put in
+through one widens it, as Excel's does (`rowInserted`, `columnInserted`).
+A row or column deleted through one shrinks it, and when its first goes,
+its words stay in what is left of it, their styles with them
+(`cutMerges`, `writeMerges`): Excel loses them.
+
+**Lesson:** a merged cell spans what other cells are measured by: their
+column, their row, their index. Every operation that counts per column or
+per row has to ask what it does to the cell spanning several.
 
 ## A merged cell that was still two
 
