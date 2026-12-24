@@ -46,6 +46,7 @@ do before, not as releases anyone ran.
 
 | Version | Date | In one line |
 |---|---|---|
+| [1.3.2](#132--2026-12-24--a-merged-cell-that-is-one-cell) | 2026-12-24 | A merged cell that is one cell |
 | [1.3.1](#131--2026-12-23--a-row-that-follows-the-finger) | 2026-12-23 | A row that follows the finger |
 | [1.3.0](#130--2026-12-22--a-tables-words-in-sight) | 2026-12-22 | A table's words in sight |
 | [1.2.1](#121--2026-12-22--a-style-turned-off-where-you-are) | 2026-12-22 | A style turned off where you are |
@@ -74,6 +75,31 @@ do before, not as releases anyone ran.
 | [0.3.0](#030--2026-09-13) | 2026-09-13 | An existing note's title and body can be edited |
 | [0.2.0](#020--2026-09-12) | 2026-09-12 | A new note is written to the notebook |
 | [0.1.0](#010--2026-09-12) | 2026-09-12 | A real 77-note `notes_data.json` reads without loss |
+
+---
+
+## [1.3.2] — 2026-12-24 — A merged cell that is one cell
+
+What the owner found trying 1.3.1 on her phone, from Internal testing,
+before it went further: 1.3.1 stays there, and 1.3.2 is the version that
+reaches everyone, with all of 1.2.0 to 1.3.1 in it. PATCH moves: fixes
+only.
+
+### Fixed
+
+- **A cell merged down is one cell.** The line between the rows it covers
+  showed through it, a hair of it, and a tap on its lower part lit that
+  part alone; now it is one box over its rows, and a tap anywhere in it
+  chooses it, a second writes in it.
+- **A merged cell's handles are on its own edges.** The bottom one sat on
+  the line in the middle of a cell merged down and changed only its first
+  row; now it sits under the rows it covers and makes the last of them
+  taller or shorter, staying where the finger leaves it. The right one
+  sits in the middle of the cell's height.
+- **A merge keeps the words alone.** Merging a cell of a row made taller
+  put the row's empty lines between the words, and held the first row
+  taller than any handle could make it again. A cell merged before this
+  no longer counts them either.
 
 ---
 

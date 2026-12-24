@@ -369,4 +369,21 @@ class EditorTableTest {
         assertEquals(listOf("far"), model.spans.map { model.styled(it) })
         assertTrue(model.body, model.body.split("\n")[2].contains("Mon gym"))
     }
+
+    @Test
+    fun `a merge down of a row made taller joins the words alone, each style still on its word`() {
+        // The owner, on 1.3.1: the empty lines of a taller row came between the words.
+        val body = "| A | B |\n| --- | --- |\n| Mon | top<br><br> |\n| gym | low |"
+        val model = editor(body)
+        val top = body.indexOf("top")
+        val low = body.indexOf("low")
+        model.spans = listOf(FormatSpan(top, top + "top<br><br>".length, "bold"), FormatSpan(low, low + 3, "italic"))
+        model.changed()
+        val table = Editing.segments(model.body).first { it.table }
+        model.mergeCells(table, CellAt(2, 1), up = true)
+        assertEquals(model.body, "|Mon|toplow|", model.body.split("\n")[2].replace(" ", ""))
+        assertEquals("the bold on the words it was on, not past them; the italic on its word",
+                     listOf("top", "low"), model.spans.map { model.styled(it) })
+        assertEquals(listOf("bold", "italic"), model.spans.map { it.style })
+    }
 }

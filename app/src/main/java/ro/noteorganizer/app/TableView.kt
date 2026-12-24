@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -40,6 +39,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
@@ -184,20 +184,17 @@ fun TableView(
     ) {
         table.rows.forEachIndexed { r, row ->
             val isHeader = r < table.headerRows
-            // A row whose cell is merged down draws over the rows under it,
-            // where its words are centred ([drop]); an earlier one over a later.
-            fun downFrom(cc: Int) = row[cc] != null && table.swallowedBy[CellAt(r + 1, cc)] == CellAt(r, cc)
-            val mergesDown = row.indices.any { downFrom(it) }
+            // A row whose cell is merged down draws over the rows under it, and
+            // takes their taps there ([reachDown]); an earlier one over a later.
+            val mergesDown = row.indices.any { row[it] != null && table.mergedDown(CellAt(r, it)) }
             // The row's lines, as the file holds them: a row made taller keeps
             // empty lines in a cell, which a cut cell's words may wrap into.
-            val rowLines = row.filterNotNull().maxOfOrNull { it.lines.size } ?: 1
+            val rowLines = table.rowLines(r)
             // Dragged, the row is drawn on the lines it will be written with,
             // up or down as the finger goes ([rowLinesDragged]).
             val drag = heightDrag?.takeIf { it.first == r }
             val dragged = drag?.third
-            val floor = row.indices.filter { row[it] != null && !downFrom(it) }
-                .maxOfOrNull { ownLines(row[it]!!.lines).size } ?: 1
-            val shown = if (drag == null) rowLines else rowLinesDragged(drag.second, drag.third, linePx, floor)
+            val shown = if (drag == null) rowLines else rowLinesDragged(drag.second, drag.third, linePx, table.rowFloor(r))
             Row(modifier = Modifier
                 .zIndex(if (mergesDown) (table.rows.size - r).toFloat() else 0f)
                 .height(IntrinsicSize.Min)
@@ -245,8 +242,11 @@ fun TableView(
                     // ":---:" column drew centred here and left everywhere else).
                     val align = cell.align
                     val writing = here == active && cell.checked == null && editor != null
-                    // The chosen cell's edges: its last column's width, its row's height.
+                    // The chosen cell's edges: its last column's width, the height of the
+                    // row its bottom edge is on -- merged down, the last row it covers --
+                    // and none on a row with no cell of its own (ISSUES_LOG "A merged cell that was still two").
                     val edge = last - 1
+                    val bottom = table.bottomRowOf(here)
                     val resizing = here == active && onResizeColumn != null && onResizeRow != null
                     val widthGrip = if (!resizing) null else EdgeDrag(
                         start = { onResizeStart?.invoke(); widthDrag = edge to 0f },
@@ -259,29 +259,29 @@ fun TableView(
                             if (chars != table.drawnChars(edge)) onResizeColumn?.invoke(edge, chars.coerceAtLeast(1))
                         },
                     )
-                    val heightGrip = if (!resizing) null else EdgeDrag(
+                    val heightGrip = if (!resizing || table.rowOwnCells(bottom).isEmpty()) null else EdgeDrag(
                         start = {
                             // From the row under the finger, before its field closes ([rowLinesDrawn]).
-                            val drawn = rowLinesDrawn(rowLines, (rowHeights[r] ?: 0).toFloat(),
+                            val drawn = rowLinesDrawn(table.rowLines(bottom), (rowHeights[bottom] ?: 0).toFloat(),
                                                       with(density) { ROW_EXTRA.toPx() }, linePx)
                             onResizeStart?.invoke()
-                            heightDrag = Triple(r, drawn, 0f)
+                            heightDrag = Triple(bottom, drawn, 0f)
                         },
                         moved = { px -> heightDrag = heightDrag?.copy(third = px) },
                         done = {
                             val drag = heightDrag
                             heightDrag = null
                             // Written as it was drawn when the finger lifted: nothing moves after.
-                            val want = if (drag == null) rowLines else rowLinesDragged(drag.second, drag.third, linePx, floor)
-                            if (want != rowLines) onResizeRow?.invoke(r, want)
+                            val lines = table.rowLines(bottom)
+                            val want = if (drag == null) lines
+                                       else rowLinesDragged(drag.second, drag.third, linePx, table.rowFloor(bottom))
+                            if (want != lines) onResizeRow?.invoke(bottom, want)
                         },
                     )
-                    // Merged down, its words sit in the middle of the rows it covers,
-                    // as the desktop draws one cell over them, not in the first;
-                    // written in, the field stays at the top.
-                    val below = (r + 1 until table.rows.size).takeWhile { table.swallowedBy[CellAt(it, c)] == here }
+                    // Merged down, one box over the rows it covers, as the desktop draws
+                    // one cell over them ([reachDown]): its words in their middle.
+                    val below = (r + 1..bottom).toList()
                     val covered = below.sumOf { rowHeights[it] ?: 0 }
-                    val drop = with(density) { (covered / 2f).toDp() }
                     // Cut to its column, its words wrap into the lines its row was
                     // made taller by ([unfoldInto]); merged down, it keeps its own.
                     val cut = column?.width != null
@@ -290,9 +290,8 @@ fun TableView(
                     val tall = if (dragged != null && below.isEmpty() && unfold == 0) shown else 0
                     CellBox(cell, span, align, isHeader, editing,
                             found = here in found, current = here == current || here == active, reveal = reveal,
-                            fill = highlights[here], clip = cut, unfold = unfold, tall = tall,
+                            fill = highlights[here], clip = cut, unfold = unfold, tall = tall, mergedDown = below.isNotEmpty(),
                             editor = if (writing) editor else null,
-                            drop = if (writing) 0.dp else drop,
                             reach = with(density) { covered.toDp() },
                             widthGrip = widthGrip, heightGrip = heightGrip) {
                         onCellTap?.invoke(here)
@@ -319,9 +318,9 @@ private fun CellBox(
     clip: Boolean = false,
     unfold: Int = 0,
     tall: Int = 0,
+    mergedDown: Boolean = false,
     editor: (@Composable (style: TextStyle, lines: Int) -> Unit)? = null,
     joinsAbove: Boolean = false,
-    drop: androidx.compose.ui.unit.Dp = 0.dp,
     reach: androidx.compose.ui.unit.Dp = 0.dp,
     widthGrip: EdgeDrag? = null,
     heightGrip: EdgeDrag? = null,
@@ -354,6 +353,7 @@ private fun CellBox(
     )
     Box(
         modifier = Modifier
+            .then(if (reach > 0.dp) Modifier.reachDown(reach) else Modifier)
             .width(width + CELL_EXTRA)
             .fillMaxHeight()
             // The 1dp gap is not a border: the grid's own background shows
@@ -370,11 +370,11 @@ private fun CellBox(
             .background(ground)
             .then(if (current) Modifier.drawWithContent {
                 drawContent()
-                // Merged down, the frame takes the rows the cell covers ([reach]), its row
-                // drawn over theirs: round its own row alone, the merge looked undone (a tester).
+                // Merged down, round the rows the cell covers too, its box laid over them
+                // ([reachDown]): round its own row alone, the merge looked undone (a tester).
                 val line = 2.dp.toPx()
                 drawRect(palette.accent, topLeft = Offset(line / 2, line / 2),
-                         size = Size(size.width - line, size.height + reach.toPx() - line), style = Stroke(line))
+                         size = Size(size.width - line, size.height - line), style = Stroke(line))
             } else Modifier)
             .then(
                 // The cell being written in takes its taps itself: a tap there
@@ -391,10 +391,13 @@ private fun CellBox(
             },
         ) {
             if (cell == null) return@Box
+            // Merged down, its words alone: the empty lines at their end are a
+            // row's height, and the rows it covers are its height now ([rowLines]).
+            val drawn = if (mergedDown) ownLines(cell.lines) else cell.lines
             // The lines the cell is drawn on: written in, its field takes as
             // many, its words where they are drawn; centred in a taller cell,
             // they moved when the cell was left (the owner, on 1.3.0).
-            val lines = maxOf(unfold, tall).takeIf { it > 0 } ?: cell.lines.size
+            val lines = maxOf(unfold, tall).takeIf { it > 0 } ?: drawn.size
             if (editor != null) {
                 editor(style, lines)
                 return@Box
@@ -405,10 +408,9 @@ private fun CellBox(
                 text = when (cell.checked) {
                     true -> "☑"
                     false -> "☐"
-                    null -> (if (unfold > 0 || tall > 0) ownLines(cell.lines) else cell.lines).joinToString("\n")
+                    null -> (if (unfold > 0 || tall > 0) ownLines(cell.lines) else drawn).joinToString("\n")
                 },
                 style = style,
-                modifier = Modifier.offset(y = drop),
                 // A column narrowed by hand cuts its words short rather than
                 // growing taller, as the desktop's does -- unless its row was
                 // made taller: then they wrap into its lines, the row's height.
@@ -421,12 +423,30 @@ private fun CellBox(
         }
         // The chosen cell's edges, to drag: its column wider or narrower
         // from the right, its row taller or shorter from below -- the lines
-        // a desktop drags, made a finger's size.
+        // a desktop drags, made a finger's size; merged down, the whole cell's.
         widthGrip?.let { Grip(it, across = false, label = stringResource(R.string.tb_grip_width),
                               modifier = Modifier.align(Alignment.CenterEnd)) }
         heightGrip?.let { Grip(it, across = true, label = stringResource(R.string.tb_grip_height),
                                modifier = Modifier.align(Alignment.BottomCenter)) }
     }
+}
+
+/**
+ * Laid out [reach] taller than its row, down over the rows a cell merged
+ * down covers, its row's own height reported: one box, so its ground, frame,
+ * handles and taps are the whole cell's. Painted row by row, the line between
+ * them showed through and the bottom handle sat on it (ISSUES_LOG "A merged
+ * cell that was still two"). Asked its height for its row ([IntrinsicSize.Min]),
+ * it answers with its own.
+ */
+private fun Modifier.reachDown(reach: androidx.compose.ui.unit.Dp): Modifier = layout { measurable, constraints ->
+    if (!constraints.hasBoundedHeight) {
+        val own = measurable.measure(constraints)
+        return@layout layout(own.width, own.height) { own.place(0, 0) }
+    }
+    val tall = constraints.maxHeight + reach.roundToPx()
+    val box = measurable.measure(constraints.copy(minHeight = tall, maxHeight = tall))
+    layout(box.width, constraints.maxHeight) { box.place(0, 0) }
 }
 
 /**

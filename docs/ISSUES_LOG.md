@@ -7,7 +7,7 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and nineteen
+**the code**, or in **the design**. Twenty-nine of the hundred and twenty
 are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-24](#a-merged-cell-that-was-still-two) | code | A cell merged down showed the line between its old rows, lit its lower part alone at a tap, and had the first row's handles, the bottom one in the middle of the cell; a merge of a row made taller put its empty lines between the words, which held the row taller than any handle reached. The desktop joined the same way, and kept the old edges as rules to grab inside a merged cell | A merge promises the cells are one: when one sign of the old cells is found, look for the others in everything drawn per cell |
 | [2026-12-23](#a-fit-that-counted-what-the-file-pads) | code | Fit this column and Fit all left a table's box wider than its words: Fit counted what the file is padded by (a cell's lines joined, `<br>` and all, the floor of eight), not the widest line the grid draws; and a separator put in gave every other column that count, so one column made wider moved the rest. The desktop had both | A count kept for one purpose is a guess for another: when the drawing learns a rule, ask what else works out the same width |
 | [2026-12-23](#a-cell-chosen-was-a-cell-written-in) | design | Resizing a table row on 1.3.0 felt stuck: choosing a cell raised the keyboard, its field sat in the cell's middle while the drawn words sat at its top, a drag up showed nothing until the lift, and the handle was a sliver | A gesture is photographed while the finger is still down; a control that resizes must not change the size of what it sits in |
 | [2026-12-22](#a-drag-that-counted-the-files-lines) | code | A table row dragged taller grew in the first column only and shrank back on the next cell: in a narrowed column a cell's words wrap while written in, and the drag counted from the file's one line, below what was drawn; left, the words were cut to "…" again | A gesture measures what the person sees; a rule for drawing that holds while a cell is edited holds after it too, or the edit was a preview |
@@ -144,6 +145,59 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## A merged cell that was still two
+
+**2026-12-24.** The owner, on 1.3.1 from Internal testing: a cell merged
+with the one under it still showed the line between them, a hair of it; a
+tap on its lower part lit that part alone, as if a cell were still there;
+and its bottom handle, dragged, did not always stay where she left it.
+Merged, she said, cells should be one new cell, until Split.
+
+On the emulator all of it was so. The grid is drawn row by row, and a cell
+merged down was its first row's cell, with a box of its colour under it in
+each row it covers. 1.1.0 had run its frame down over them, after two
+testers' report, but not its ground: the line between the rows showed
+through, a pixel of it. The handles were the first row's. The bottom one
+sat on that old line, in the middle of the cell (at y 559, in a cell from
+470 to 650), and changed the first row's height; the right one covered the
+upper half.
+
+The springing back had a second cause. A merge joined its cells' words
+whole, and a row made taller keeps its height as empty `<br>` lines at a
+cell's end: "top" over "low", after a drag, came out "top", three empty
+lines, " low". In a merge down those lines are its first row's height, and
+nothing reaches them, since a handle changes only a row's own cells and the
+merged cell is no row's own. Dragged up, the drag wrote, and the row stayed
+as tall as the empty lines. The desktop joined the same way, the phone's
+merge being its port, and there the old edges were rules to grab in the
+middle of a merged cell, the cursor turning to a resize arrow where no line
+is drawn.
+
+A cell merged down is now one box laid over the rows it covers, its row's
+height reported to the grid (`reachDown`): its ground, its frame, its
+handles and its taps are the whole cell's. Its bottom handle sits under
+the rows and changes the last of them, as the desktop's line under a
+merged cell does; its right handle sits in the middle of its height. The
+first try only painted the ground over them and moved the handles down to
+the cell's edges; the walk's older check that a tap on the lower part
+writes in the cell then failed, the moved bottom handle lying outside the
+cell's box and taking the tap.
+
+A merge joins the words alone, a row's empty lines left out (in one row it
+keeps the row as tall as it was, the lines after the words), and a cell
+merged down before this is drawn by its words alone too. Where the last row
+a merged cell covers holds no cell of its own, as when two whole rows are
+merged, there is no height to write, and no bottom handle. On the desktop a
+merged cell's old edges are no longer rules to grab. Both apps, in the same
+change.
+
+**The lesson:** a merge promises that the cells are one, and everything
+drawn per cell must keep it: the ground, the handles, what counts as a
+row's height, not only the frame a tester named. When one sign of the old
+cells is found, look for the others.
 
 ---
 

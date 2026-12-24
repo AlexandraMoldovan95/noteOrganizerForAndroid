@@ -270,7 +270,7 @@ removed when the repositories went public.
 The built app, driven the way a person would drive it — every tap aimed
 by the words on the screen, found fresh — and after each step the
 notebook the app wrote is read back through `run-as`. 87 parts and about
-790 checks (the full run of 24 December 2026, on 1.3.1: all 792 passed;
+800 checks (the full run of 24 December 2026, on 1.3.2: all 801 passed;
 every part in `main()`'s order, in nine groups, each on an emulator
 started cold and stopped after it, by `walk_groups.py`; see below why:
 [the run](WALK_RUNS.md)).
@@ -433,7 +433,7 @@ and decoded **in the desktop's own Python**.
 
 ## The test plan
 
-`NoteOrganizer_Android_TestPlan.xlsx` — 583 cases on 24 December 2026,
+`NoteOrganizer_Android_TestPlan.xlsx` — 587 cases on 24 December 2026,
 across nineteen areas (Reading, Search, Writing, Editing, Organising,
 Trash, Backup, Sharing, Settings, The phone, Interop, Look & feel,
 Reminders, Google Play, and since Phase 2 Calendar, Repeating, Tools,
