@@ -106,6 +106,15 @@ private fun charWidth(): androidx.compose.ui.unit.Dp {
  */
 private val CELL_EXTRA = 14.dp
 
+/**
+ * The whole characters a line between two columns adds to a cell merged
+ * across them -- the [CELL_EXTRA] of each column after its first: room
+ * its words have already, which Fit and the drawn widths count
+ * ([roomyChars]); left out, Fit made it wider than its words.
+ */
+@Composable
+fun cellGapChars(): Int = (CELL_EXTRA / charWidth()).toInt()
+
 /** A cell's padding above and below its words. */
 private val CELL_PAD_V = 5.dp
 
@@ -161,8 +170,11 @@ fun TableView(
     // column's width exactly, as on the desktop, its words cut with "…"; a plain
     // "---" sets none, and the column takes what it holds ([TableBlock.drawnChars]).
     val unit = charWidth()
+    // A cell merged across columns has room for its words in those it spans ([roomyChars]).
+    val gap = cellGapChars()
+    val chars = remember(table, gap) { table.roomyChars(gap) }
     val widths = table.charWidths.indices.map { i ->
-        val drawn = unit * table.drawnChars(i).coerceAtLeast(1)
+        val drawn = unit * chars.getOrElse(i) { table.drawnChars(i) }.coerceAtLeast(1)
         val dragged = widthDrag?.takeIf { it.first == i }?.second ?: 0f
         if (dragged == 0f) drawn else maxOf(unit, drawn + with(density) { dragged.toDp() })
     }
@@ -255,8 +267,11 @@ fun TableView(
                             val px = widthDrag?.second ?: 0f
                             widthDrag = null
                             val unitPx = with(density) { unit.toPx() }
-                            val chars = table.drawnChars(edge) + (px / unitPx).roundToInt()
-                            if (chars != table.drawnChars(edge)) onResizeColumn?.invoke(edge, chars.coerceAtLeast(1))
+                            // From the width drawn, a merged cell's room in it: from the
+                            // column's own, the drag let go of drew it narrower.
+                            val now = chars.getOrElse(edge) { table.drawnChars(edge) }
+                            val written = now + (px / unitPx).roundToInt()
+                            if (written != now) onResizeColumn?.invoke(edge, written.coerceAtLeast(1))
                         },
                     )
                     val heightGrip = if (!resizing || table.rowOwnCells(bottom).isEmpty()) null else EdgeDrag(

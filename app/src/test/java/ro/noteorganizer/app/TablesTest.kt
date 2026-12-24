@@ -298,11 +298,13 @@ class TablesTest {
 
     @Test
     fun `a merge marker left joining nothing is emptied, as the desktop's _dissolve_orphan_markers`() {
+        // Its merged cell's first column deleted, the cell keeps its words in
+        // what is left of it (they went with that column until 2026-12-25).
         val out = TableEdit(listOf("| A | B | C |", "| --- | --- | --- |", "| 1 | < | x |")).removeColumn(0).lines()
-        assertEquals(listOf("", "x"), splitRow(out[2]))
-        // A row deleted the same way: the header gone, the "^" under it is first, joining nothing.
+        assertEquals(listOf("1", "x"), splitRow(out[2]))
+        // A row deleted the same way: the header gone, the cell merged down from it keeps its word.
         val up = TableEdit(listOf("| A | B |", "| --- | --- |", "| ^ | 2 |", "| 3 | 4 |")).removeRow(0).lines()
-        assertEquals(listOf("", "2"), splitRow(up[0]))
+        assertEquals(listOf("A", "2"), splitRow(up[0]))
         // A marker that still joins something is kept.
         val kept = TableEdit(listOf("| A | B |", "| --- | --- |", "| 1 | 2 |", "| ^ | 3 |", "| 5 | 6 |")).removeRow(4).lines()
         assertEquals(listOf("^", "3"), splitRow(kept[3]))
@@ -642,6 +644,95 @@ class TablesTest {
         assertEquals("and back up, the words staying", listOf(CellWrite(CellAt(2, 0), "one")), rowLinesPlan(tall, 2, 1))
     }
 
+    // The owner, on the desktop, 2026-12-25: a merged cell's words cut short,
+    // Fit shrinking it, Add column right inside it; and the review's deletes
+    // (ISSUES_LOG "A merged cell with no room").
+
+    @Test
+    fun `a column put in through a merged cell widens it, one put in after it leaves it be`() {
+        val lines = listOf("| Item | Cost | Note |", "| --- | --- | --- |", "| fuel | long words | < |", "| tolls | 45 | cash |")
+        val inside = TableEdit(lines).insertColumnAfter(1).lines()
+        assertEquals(listOf("fuel", "long words", "<", "<"), splitRow(inside[2]))
+        assertEquals(listOf("tolls", "45", "", "cash"), splitRow(inside[3]))
+        assertEquals(3, parseTable(inside).rows[1][1]!!.colSpan)
+        val after = TableEdit(lines).insertColumnAfter(2).lines()
+        assertEquals(listOf("fuel", "long words", "<", ""), splitRow(after[2]))
+        assertEquals(2, parseTable(after).rows[1][1]!!.colSpan)
+    }
+
+    @Test
+    fun `a row put in through a merged cell lengthens it, under its first column a caret`() {
+        val lines = listOf("| A | B | C |", "| --- | --- | --- |", "| M | < | x |", "| ^ | < | y |", "| e | f | g |")
+        val inside = TableEdit(lines).insertRowAfter(2).lines()
+        assertEquals(listOf("^", "<", ""), splitRow(inside[3]))
+        assertEquals(3, parseTable(inside).bottomRowOf(CellAt(1, 0)))
+        val after = TableEdit(lines).insertRowAfter(3).lines()
+        assertEquals(listOf("", "", ""), splitRow(after[4]))
+        assertEquals(2, parseTable(after).bottomRowOf(CellAt(1, 0)))
+    }
+
+    @Test
+    fun `a merged cell's first row deleted keeps its words, and the cell above swallows nothing`() {
+        val lines = listOf("| Head | Two |", "| --- | --- |", "| A | x |", "| M | y |", "| ^ | z |", "| B | w |")
+        val edit = TableEdit(lines)
+        val out = edit.removeRow(3).lines()
+        assertEquals(listOf("M", "z"), splitRow(out[3]))
+        assertTrue("no merge is left", parseTable(out).swallowedBy.isEmpty())
+        // Its words' origin goes with them: their styles follow ([origins]).
+        assertEquals(3 to 0, edit.origins()[3][0])
+        // A three-row one keeps two rows.
+        val three = TableEdit(listOf("| H | I |", "| --- | --- |", "| M | y |", "| ^ | z |", "| ^ | q |")).removeRow(2).lines()
+        assertEquals(listOf("M", "z"), splitRow(three[2]))
+        assertEquals(listOf("^", "q"), splitRow(three[3]))
+    }
+
+    @Test
+    fun `a merged cell's first column deleted keeps its words, and the cell before swallows nothing`() {
+        val lines = listOf("| H | I | J | K |", "| --- | --- | --- | --- |", "| A | M | < | D |", "| e | f | g | h |")
+        val out = TableEdit(lines).removeColumn(1).lines()
+        assertEquals(listOf("A", "M", "D"), splitRow(out[2]))
+        assertTrue("no merge is left", parseTable(out).swallowedBy.isEmpty())
+        // Its middle column deleted: it shrinks.
+        val wide = TableEdit(listOf("| H | I | J | K |", "| --- | --- | --- | --- |", "| M | < | < | D |")).removeColumn(1).lines()
+        assertEquals(listOf("M", "<", "D"), splitRow(wide[2]))
+        // In a table of two, the column emptied, what is left of the merge stays where it was.
+        val two = TableEdit(listOf("| H | I |", "| --- | --- |", "| M | < |", "| e | f |")).removeColumn(0).lines()
+        assertEquals(listOf("", "M"), splitRow(two[2]))
+    }
+
+    @Test
+    fun `a merged cell's missing room is shared evenly, a set width kept, none past the cap`() {
+        val even = mutableListOf(8, 6, 8)
+        shareSpanRoom(even, listOf(Triple(1, 2, 30)), { true })
+        assertEquals(listOf(8, 14, 16), even)
+        val kept = mutableListOf(8, 6, 8)
+        shareSpanRoom(kept, listOf(Triple(1, 2, 30)), { it != 2 })
+        assertEquals(listOf(8, 22, 8), kept)
+        val capped = mutableListOf(8, 8)
+        shareSpanRoom(capped, listOf(Triple(0, 1, 60)), { true }, cap = 26)
+        assertEquals(listOf(26, 26), capped)
+        val roomy = mutableListOf(20, 20)
+        shareSpanRoom(roomy, listOf(Triple(0, 1, 30)), { true })
+        assertEquals(listOf(20, 20), roomy)
+    }
+
+    @Test
+    fun `a cell merged across columns has room for its words, drawn and fitted`() {
+        val words = "a long text in one merged cell"          // 30 characters
+        val lines = listOf("| Item | Cost | Note |", "| --- | --- | --- |", "| fuel | $words | < |", "| tolls | 45 | cash |")
+        val t = parseTable(lines)
+        val drawn = t.roomyChars(gap = 1)
+        assertTrue("its two columns and the line between them hold it", drawn[1] + drawn[2] + 1 >= words.length)
+        // Fit on its column: what the other column, as drawn, leaves to hold.
+        val fitted = parseTable(autofitColumn(lines, 1, gap = 1)).columns[1].width!!
+        assertEquals(words.length - drawn[2] - 1, fitted)
+        // A set width keeps its own: the other column takes the room.
+        val set = listOf("| Item | Cost | Note |", "| --- | --- | ---------- |", "| fuel | $words | < |")
+        val setDrawn = parseTable(set).roomyChars(gap = 1)
+        assertEquals(10, setDrawn[2])
+        assertEquals(words.length - 10 - 1, setDrawn[1])
+    }
+
     @Test
     fun `the separator is read in the first two lines only, as the desktop's separator_index`() {
         // Lower down, a row of dashes is a row of the table, drawn and numbered.
@@ -881,8 +972,11 @@ class TablesTest {
         val centred = listOf("| Item | Cost |", "| --- | --- |", "| fuel |  12000  |")
         assertEquals("a centred cell's spaces are not drawn", "| --- | ----- |", autofitColumn(centred, 1)[1])
         val merged = listOf("| Item | Cost |", "| --- | --- |", "| a cell across both columns | < |", "| fuel | 120 |")
-        assertEquals("a cell across columns is left out, as the grid leaves it out",
-                     "| ---- | --- |", autofitColumn(merged, 0)[1])
+        // A cell across both columns: 26 characters, what the other column,
+        // drawn 13 wide with its share of them, leaves to hold (2026-12-25:
+        // left out until then, Fit made it narrower than its words).
+        assertEquals("a cell across columns has the room its words need past the column not fitted",
+                     "| ------------- | --- |", autofitColumn(merged, 0)[1])
         val ticked = listOf("| Ok | Task |", "| --- | --- |", "| [x] | fuel |")
         assertEquals("a checkbox and a short word, four, the fewest dashes that are a width",
                      "| ---- | --- |", autofitColumn(ticked, 0)[1])

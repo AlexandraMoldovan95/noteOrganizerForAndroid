@@ -4182,12 +4182,20 @@ private fun TableBar(model: EditorModel, segment: Editing.Segment, at: CellAt,
                     ChoiceLabel(stringResource(R.string.tb_row))
                     // The new row is where the cell was, or under it: chosen next.
                     Choice(stringResource(R.string.tb_above)) { edit(at) { it.insertRowBefore(row) } }
-                    Choice(stringResource(R.string.tb_below)) { edit(CellAt(at.row + 1, at.column)) { it.insertRowAfter(row) } }
+                    // Below and right of a merged cell is below and right of all of it:
+                    // put in after its first row or column, the row or column went inside it.
+                    val bottom = table.bottomRowOf(at)
+                    Choice(stringResource(R.string.tb_below)) {
+                        edit(CellAt(bottom + 1, at.column)) { it.insertRowAfter(table.fileRow(bottom)) }
+                    }
                 }
                 ChoiceGroup {
                     ChoiceLabel(stringResource(R.string.tb_column))
                     Choice(stringResource(R.string.tb_left)) { edit(at) { it.insertColumnAfter(at.column - 1) } }
-                    Choice(stringResource(R.string.tb_right)) { edit(CellAt(at.row, at.column + 1)) { it.insertColumnAfter(at.column) } }
+                    val span = cell?.colSpan ?: 1
+                    Choice(stringResource(R.string.tb_right)) {
+                        edit(CellAt(at.row, at.column + span)) { it.insertColumnAfter(at.column + span - 1) }
+                    }
                 }
             }
             "merge" -> ChoiceRow {
@@ -4332,10 +4340,12 @@ private fun TableMoreSheet(model: EditorModel, segment: Editing.Segment, at: Cel
     val palette = LocalPalette.current
     val table = remember(segment.text) { parseTable(segment.text.split("\n")) }
     val wholeNote = model.day == null
+    // As drawn, a merged cell's room in it ([roomyChars]): its own width, Wider drew it narrower.
+    val gap = cellGapChars()
     // The desktop sets a width by dragging a column's edge; a finger gets
     // steps instead, four characters each, written in the separator as the
     // desktop writes a dragged one.
-    val widthNow = table.drawnChars(at.column)
+    val widthNow = remember(table, gap) { table.roomyChars(gap) }.getOrElse(at.column) { table.drawnChars(at.column) }
     fun columns(keep: Boolean = true, edit: (List<String>) -> List<String>) {
         model.editColumns(segment, edit)
         if (!keep) model.activeCell = null
@@ -4345,10 +4355,10 @@ private fun TableMoreSheet(model: EditorModel, segment: Editing.Segment, at: Cel
         Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(bottom = 28.dp)) {
             Text(stringResource(R.string.more_title), color = palette.text, fontSize = 17.sp, fontWeight = FontWeight.Medium,
                  modifier = Modifier.padding(bottom = 6.dp))
-            MoreRow("↔", stringResource(R.string.more_fit_all)) { columns { autofitAllColumns(it) } }
-            MoreRow("↦", stringResource(R.string.more_fit)) { columns { autofitColumn(it, at.column) } }
+            MoreRow("↔", stringResource(R.string.more_fit_all)) { columns { autofitAllColumns(it, gap) } }
+            MoreRow("↦", stringResource(R.string.more_fit)) { columns { autofitColumn(it, at.column, gap) } }
             MoreRow("←→", stringResource(R.string.more_wider)) {
-                columns { setColumnWidth(it, at.column, table.widerChars(at.column)) }
+                columns { setColumnWidth(it, at.column, table.widerChars(at.column, widthNow)) }
             }
             if (widthNow > 4) {
                 MoreRow("→←", stringResource(R.string.more_narrower)) { columns { setColumnWidth(it, at.column, widthNow - 4) } }

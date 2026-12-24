@@ -3612,6 +3612,46 @@ def merged_cells(folder):
           bool(gg and low) and low[0][1] - gg[0][3] < 60, "%r %r" % (gg, low))
     back_to("Search notes")
 
+    def old():
+        lines = ((note_by_uid("mc-3") or {}).get("body") or "").split("\n")
+        return [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines if l.strip().startswith("|")]
+
+    # Row below on it goes under all of it, not inside it.
+    choose_cell("Old merge", "top")
+    tap("Add", exact=True, wait=0.8)
+    tap("Below", exact=True, wait=1.2)
+    check_settled("Add, Row below on a cell merged down puts the row under all of it",
+                  old, lambda r: len(r) > 4 and r[3] == ["one", "^"] and r[4] == ["", ""])
+    back_to("Search notes")
+
+    # Room for a cell merged across (the owner, on the desktop, 2026-12-25):
+    # its words wrapped in its columns' own widths, and Column right on it
+    # put the column inside it, which split it.
+    words = "a long line of words"
+    body = "\n".join(["| Item | Cost | Note |", "| --- | --- | --- |", "| fuel | %s | < |" % words,
+                      "| tolls | 45 | cash |"])
+    if not seed_inside([{"id": 4, "uid": "mc-4", "title": "Room", "body": body,
+                         "created": "2026-12-25 09:00:00", "updated": "2026-12-25 09:00:00"}],
+                       {"welcome_offered": True}, "Room"):
+        return
+
+    def room():
+        lines = ((note_by_uid("mc-4") or {}).get("body") or "").split("\n")
+        return [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines if l.strip().startswith("|")]
+
+    open_note("Room")
+    long, short = bounds(words), bounds("45")
+    check("a cell merged across columns holds its words on one line, its columns wider for them",
+          bool(long and short) and (long[0][3] - long[0][1]) < 1.5 * (short[0][3] - short[0][1]),
+          "%r %r" % (long, short))
+    shot(folder, "66c-merged-across-room", words)
+    choose_cell("Room", words)
+    tap("Add", exact=True, wait=0.8)
+    tap("Right", exact=True, wait=1.2)
+    check_settled("Add, Column right on a merged cell puts the column after all of it, the cell as it was",
+                  room, lambda r: len(r) > 3 and r[2] == ["fuel", words, "<", ""] and r[3] == ["tolls", "45", "cash", ""])
+    back_to("Search notes")
+
 
 def seam_down(x, top, bottom):
     """Whether a line shows down the screen at [x] between [top] and
