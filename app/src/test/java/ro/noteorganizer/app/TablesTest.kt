@@ -584,6 +584,65 @@ class TablesTest {
     }
 
     @Test
+    fun `a merge joins the cells' words without the empty lines a taller row left in them`() {
+        // The owner, on 1.3.1: a row dragged taller, then merged down -- its
+        // empty lines came between the words and held the first row tall.
+        val down = listOf("| A | B |", "| --- | --- |", "| Gggg | top<br><br><br> |", "| one | low |")
+        assertEquals(listOf(CellWrite(CellAt(1, 1), "top low"), CellWrite(CellAt(2, 1), "^")),
+                     mergePlan(down, CellAt(2, 1), up = true)!!.writes)
+        // Lines of words stay lines; only the empty ones at a piece's end go.
+        val worded = listOf("| A | B |", "| --- | --- |", "| x | Mon<br>early<br> |", "| y | gym |")
+        assertEquals(CellWrite(CellAt(1, 1), "Mon<br>early gym"), mergePlan(worded, CellAt(2, 1), up = true)!!.writes.first())
+        // A cell holding only a taller row's lines has no words to give.
+        val padded = listOf("| A | B |", "| --- | --- |", "| x | <br><br> |", "| y | gym |")
+        val plan = mergePlan(padded, CellAt(2, 1), up = true)!!
+        assertEquals(CellWrite(CellAt(1, 1), "gym"), plan.writes.first())
+        assertEquals(listOf(CellAt(2, 1)), plan.pieces)
+    }
+
+    @Test
+    fun `a merge in one row keeps the row as tall as it was, the words first`() {
+        // Across, the merged cell is one of its row's: its lines hold the row's height.
+        val lines = listOf("| A | B |", "| --- | --- |", "| a<br><br> | b |")
+        assertEquals(CellWrite(CellAt(1, 0), "a b<br><br>"), mergePlan(lines, CellAt(1, 1), up = false)!!.writes.first())
+        assertEquals(listOf("a b", "", ""), parseTable(applied(lines, mergePlan(lines, CellAt(1, 1), up = false)!!)).rows[1][0]!!.lines)
+        // Words on more lines than any piece's padding: nothing added.
+        val tall = listOf("| A | B |", "| --- | --- |", "| a<br>b | c |")
+        assertEquals(CellWrite(CellAt(1, 0), "a<br>b c"), mergePlan(tall, CellAt(1, 1), up = false)!!.writes.first())
+    }
+
+    @Test
+    fun `a cell merged down is one cell over its rows, its words alone in its first row, its bottom on its last`() {
+        val t = table("| A | B |", "| --- | --- |", "| Gggg | <br><br><br> |", "| one | ^ |", "| two | ^ |", "| x | y |")
+        // Its empty lines are not a height its first row keeps: no handle reaches them.
+        assertEquals(1, t.rowLines(1))
+        assertEquals(3, t.bottomRowOf(CellAt(1, 1)))
+        assertEquals("a cell not merged down ends on its own row", 1, t.bottomRowOf(CellAt(1, 0)))
+        assertTrue(t.mergedDown(CellAt(1, 1)))
+        assertFalse(t.mergedDown(CellAt(3, 1)))
+        // A row made taller keeps its height in a cell of its own, as before.
+        assertEquals(3, table("| A | B |", "| --- | --- |", "| a<br><br> | b |").rowLines(1))
+        // The cells a row's height is written in: its own, not one merged down from it.
+        assertEquals(listOf(0), t.rowOwnCells(1))
+        assertEquals(listOf(0), t.rowOwnCells(3))
+        assertEquals(1, t.rowFloor(1))
+        // Two whole rows merged: the lower row has no cell of its own, no height to write.
+        val whole = table("| A | B |", "| --- | --- |", "| a | b |", "| ^ | ^ |")
+        assertEquals(emptyList<Int>(), whole.rowOwnCells(2))
+        assertEquals(emptyList<CellWrite>(), rowLinesPlan(listOf("| A | B |", "| --- | --- |", "| a | b |", "| ^ | ^ |"), 2, 3))
+    }
+
+    @Test
+    fun `the bottom of a cell merged down makes its last row taller, in that row's own cell`() {
+        // As the desktop's line under a merged cell: the row it is the bottom of.
+        val lines = listOf("| A | B |", "| --- | --- |", "| Gggg | top |", "| one | ^ |")
+        assertEquals(listOf(CellWrite(CellAt(2, 0), "one<br><br>")), rowLinesPlan(lines, 2, 3))
+        val tall = applied(lines, MergePlan(rowLinesPlan(lines, 2, 3), emptyList()))
+        assertEquals("its first row as it was", listOf("Gggg"), parseTable(tall).rows[1][0]!!.lines)
+        assertEquals("and back up, the words staying", listOf(CellWrite(CellAt(2, 0), "one")), rowLinesPlan(tall, 2, 1))
+    }
+
+    @Test
     fun `the separator is read in the first two lines only, as the desktop's separator_index`() {
         // Lower down, a row of dashes is a row of the table, drawn and numbered.
         val t = table("| A | B |", "| x | y |", "| --- | --- |", "| c | d |")

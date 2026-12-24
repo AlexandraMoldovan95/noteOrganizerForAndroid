@@ -1331,21 +1331,25 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
             return start to (end - start)
         }
 
-        // The styles wholly on each piece's words, placed as they will sit
-        // in the joined words: each piece after the ones before it and a space.
+        // The styles wholly on each piece, placed as they sit in the joined
+        // words: each piece by its words alone ([wordsOf]) and a space, a
+        // style past them, on a taller row's empty lines, cut where they end.
         val carried = ArrayList<FormatSpan>()
         val moved = HashSet<FormatSpan>()
         if (day == null) {
             var offset = 0
+            val points = codePointsOf(body)
             for (piece in plan.pieces) {
                 val (start, length) = words(body, piece) ?: continue
+                val own = wordsOf(String(points, start, length)).let { it.codePointCount(0, it.length) }
                 for (span in spans) {
-                    if (span.start >= start && span.end <= start + length && span.end > span.start) {
-                        carried.add(span.copy(start = span.start - start + offset, end = span.end - start + offset))
+                    if (span.start >= start && span.end <= start + length && span.start < start + own && span.end > span.start) {
+                        val end = minOf(span.end, start + own)
+                        carried.add(span.copy(start = span.start - start + offset, end = end - start + offset))
                         moved.add(span)
                     }
                 }
-                offset += length + 1
+                offset += own + 1
             }
         }
         spans = spans.filterNot { it in moved }

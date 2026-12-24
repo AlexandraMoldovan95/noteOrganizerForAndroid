@@ -3539,6 +3539,106 @@ def merged_cells(folder):
                   rows, lambda r: len(r) > 5 and r[4] == ["wide s t", "<", "r"] and r[5] == ["^", "<", "u"])
     back_to("Search notes")
 
+    # One cell over its rows (the owner, on 1.3.1): the line between them
+    # showed through it, its bottom handle sat on that line, in the middle,
+    # and a merge of a row made taller kept the row's empty lines between
+    # the words, which held the row taller than any handle made it again.
+    body = "\n".join(["| Name | Plan |", "| --- | --- |", "| Gggg | top<br><br><br> |",
+                      "| one | low |", "| two | a longer row |"])
+    if not seed_inside([{"id": 2, "uid": "mc-2", "title": "One cell", "body": body,
+                         "created": "2026-12-24 09:00:00", "updated": "2026-12-24 09:00:00"}],
+                       {"welcome_offered": True}, "One cell"):
+        return
+
+    def one():
+        lines = ((note_by_uid("mc-2") or {}).get("body") or "").split("\n")
+        return [[c.strip() for c in l.strip().strip("|").split("|")] for l in lines if l.strip().startswith("|")]
+
+    def drag(label, dy):
+        at = find(label)
+        if not at:
+            fail("drag %r: not on the screen" % label)
+            return
+        adb("shell", "input", "swipe", str(at[0]), str(at[1]), str(at[0]), str(at[1] + dy), "900")
+        time.sleep(1.0)
+
+    choose_cell("One cell", "low")
+    tap("Merge", exact=True, wait=0.8)
+    tap("With the cell above", exact=True, wait=1.2)
+    check_settled("a merge down after a row was made taller keeps the words alone, no empty lines between them",
+                  one, lambda r: len(r) > 3 and r[2] == ["Gggg", "top low"] and r[3] == ["one", "^"])
+    choose_cell("One cell", "top low")
+    gg, low = bounds("Gggg"), bounds("one")
+    bottom = bounds_of_desc("Drag to change the row's height")
+    side = bounds_of_desc("Drag to change the column's width")
+    if not (gg and low and bottom and side):
+        check("the merged cell's rows and handles are on the screen", False, "%r %r %r %r" % (gg, low, bottom, side))
+        back_to("Search notes")
+        return
+    middle = (gg[0][1] + low[0][3]) / 2
+    check("a cell merged down, chosen: its bottom handle under the row it covers, its right one in the middle of both",
+          bottom[3] > low[0][3] and abs((side[1] + side[3]) / 2 - middle) < 20,
+          "bottom %r, right %r, rows %r %r" % (bottom, side, gg, low))
+    shot(folder, "66b-merged-down-handles", "top low")
+    keyboard_down(patience=1.0)
+    back(wait=1.0)
+    words = bounds("top low")
+    if words:
+        seam, said = seam_down(words[0][2] + 30, gg[0][1], low[0][3])
+        check("a cell merged down is drawn as one cell: no line left between its rows", not seam, said)
+    two = bounds("two")
+    choose_cell("One cell", "top low")
+    drag("Drag to change the row's height", 200)
+    check_settled("its bottom handle dragged down makes the last row it covers taller, its first row as it was",
+                  one, lambda r: len(r) > 3 and r[3][0].startswith("one<br>") and r[2] == ["Gggg", "top low"])
+    lower = bounds("two")
+    check("...and the table stays as the finger left it",
+          bool(two and lower) and lower[0][1] - two[0][1] > 100, "%r -> %r" % (two, lower))
+    drag("Drag to change the row's height", -400)
+    check_settled("dragged back up, the merged cell is as short as its words, the words staying",
+                  one, lambda r: len(r) > 3 and r[3] == ["one", "^"] and r[2] == ["Gggg", "top low"])
+    back_to("Search notes")
+
+    # Merged before this, the empty lines already in the file: drawn, they
+    # are not its first row's height, nor lines of its words.
+    body = "\n".join(["| Name | Plan |", "| --- | --- |", "| Gggg | top<br><br><br> |", "| one | ^ |"])
+    if not seed_inside([{"id": 3, "uid": "mc-3", "title": "Old merge", "body": body,
+                         "created": "2026-12-24 09:00:00", "updated": "2026-12-24 09:00:00"}],
+                       {"welcome_offered": True}, "Old merge"):
+        return
+    open_note("Old merge")
+    gg, low = bounds("Gggg"), bounds("one")
+    check("a cell merged down with a taller row's empty lines in it: its first row as tall as its words",
+          bool(gg and low) and low[0][1] - gg[0][3] < 60, "%r %r" % (gg, low))
+    back_to("Search notes")
+
+
+def seam_down(x, top, bottom):
+    """Whether a line shows down the screen at [x] between [top] and
+    [bottom]: a run of a few pixels in a colour of its own between two runs
+    of one ground -- what a cell merged down showed, painted row by row.
+    Read from the screen's raw pixels."""
+    raw = adb("exec-out", "screencap", binary=True)
+    if len(raw) < 16:
+        return True, "no screen read"
+    w, h = struct.unpack_from("<II", raw, 0)
+    head = len(raw) - w * h * 4
+    if head < 12 or not 0 <= x < w:
+        return True, "no screen read"
+    runs = []
+    for y in range(max(0, top), min(h, bottom)):
+        at = head + (y * w + int(x)) * 4
+        rgb = tuple(raw[at:at + 3])
+        if runs and max(abs(a - b) for a, b in zip(runs[-1][2], rgb)) <= 6:
+            runs[-1][1] = y
+        else:
+            runs.append([y, y, rgb])
+    for before, run, after in zip(runs, runs[1:], runs[2:]):
+        ground = max(abs(a - b) for a, b in zip(before[2], after[2])) <= 6
+        if ground and run[1] - run[0] < 5 and before[1] - before[0] > 10 and after[1] - after[0] > 10:
+            return True, "a line at y %d-%d, %r on %r" % (run[0], run[1], run[2], before[2])
+    return False, "one ground down x %d: %s" % (x, [(r[0], r[1], r[2]) for r in runs])
+
 
 def choose_cell(title, cell):
     """A cell of a note's table chosen, the keyboard put down, the table's

@@ -679,17 +679,25 @@ fun mergePlan(lines: List<String>, at: CellAt, up: Boolean): MergePlan? {
             }
         }
     }
+    // Each piece by its words alone ([wordsOf]; ISSUES_LOG "A merged cell
+    // that was still two"); in one row, the cell keeps the row as tall as it was.
     val pieces = ArrayList<CellAt>()
     val words = ArrayList<String>()
+    var tallest = 1
     for (r in r0..r1) {
         for (c in c0..c1) {
             val value = rows.getOrNull(r)?.getOrNull(c) ?: continue
-            if (value.isEmpty() || value == MERGE_LEFT || value == MERGE_UP) continue
+            if (value == MERGE_LEFT || value == MERGE_UP) continue
+            tallest = maxOf(tallest, value.split(LINE_BREAK).size)
+            val own = wordsOf(value)
+            if (own.isEmpty()) continue
             pieces.add(CellAt(r, c))
-            words.add(value)
+            words.add(own)
         }
     }
-    val writes = arrayListOf(CellWrite(CellAt(r0, c0), words.joinToString(" ")))
+    var joined = words.joinToString(" ")
+    if (r0 == r1) joined += LINE_BREAK.repeat(maxOf(0, tallest - joined.split(LINE_BREAK).size))
+    val writes = arrayListOf(CellWrite(CellAt(r0, c0), joined))
     for (r in r0..r1) {
         for (c in c0..c1) {
             if (r == r0 && c == c0) continue
@@ -807,6 +815,47 @@ fun unfoldInto(lines: List<String>, rowLines: Int, cut: Boolean): Int {
 
 /** A cell's lines without the empty ones a taller row left at its end: at least one. */
 fun ownLines(lines: List<String>): List<String> = lines.dropLastWhile { it.isBlank() }.ifEmpty { lines.take(1) }
+
+/**
+ * A cell's words as the file holds them, without the empty `<br>` lines a
+ * row made taller left at their end ([rowLinesPlan]): the row's height,
+ * not words. Empty when the cell holds nothing else.
+ */
+fun wordsOf(value: String): String =
+    value.split(LINE_BREAK).dropLastWhile { it.isBlank() }.joinToString(LINE_BREAK).trimEnd()
+
+/** Whether the cell at [at] is merged down over the row under it. */
+fun TableBlock.mergedDown(at: CellAt): Boolean = swallowedBy[CellAt(at.row + 1, at.column)] == at
+
+/** The row a cell's bottom edge is on: the last row it covers when merged down, else its own. */
+fun TableBlock.bottomRowOf(at: CellAt): Int {
+    var r = at.row
+    while (swallowedBy[CellAt(r + 1, at.column)] == at) r++
+    return r
+}
+
+/**
+ * The lines row [r] is drawn on, as the file holds them -- a row made
+ * taller keeps empty lines in a cell -- but a cell merged down counts its
+ * words alone ([ownLines]): drawn over the rows under it, its empty lines
+ * held its first row taller than any handle reaches (the owner, on 1.3.1).
+ */
+fun TableBlock.rowLines(r: Int): Int = rows[r].indices.mapNotNull { c ->
+    val cell = rows[r][c] ?: return@mapNotNull null
+    if (mergedDown(CellAt(r, c))) ownLines(cell.lines).size else cell.lines.size
+}.maxOrNull() ?: 1
+
+/**
+ * The cells of row [r] its height is written in ([rowLinesPlan]): its own,
+ * not those swallowed from above, nor one merged down over the rows under
+ * it. A row with none has no height a drag can change.
+ */
+fun TableBlock.rowOwnCells(r: Int): List<Int> =
+    rows[r].indices.filter { c -> rows[r][c] != null && !mergedDown(CellAt(r, c)) }
+
+/** The fewest lines a drag leaves row [r]: the most lines of words a cell of its own holds. */
+fun TableBlock.rowFloor(r: Int): Int =
+    rowOwnCells(r).maxOfOrNull { ownLines(rows[r][it]!!.lines).size } ?: 1
 
 /** The column mechanics a separator row spells out: the desktop's `parse_separator`. */
 fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { cell ->
