@@ -10,6 +10,18 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.3.2, on the evening of 2026-12-24, after a cell merged down was
+made one cell: one run of the debug build of its code (versionCode 29),
+all 87 parts in nine groups, each on an emulator started cold: all 801
+passed. Every part gave the same count of checks as in the run below
+but one: `merged_cells`, 14 where it gave 5, for a merged cell's words
+side by side with no empty lines between them, its handles on its own
+bottom edge and in the middle of its right edge, no line of the old
+cells inside it, its height dragged down and back up, and a cell merged
+in an older version drawn without its old empty lines. Its photographs
+were looked at: "top low" in one frame across two rows, no seam, the
+handles on the frame.
+
 For 1.3.1 again, on the night of 2026-12-24, after Fit was made to fit
 a column to its words and a chosen cell's handle bars were moved by its
 frame: one run of the debug build of its code (versionCode 28), all 87
