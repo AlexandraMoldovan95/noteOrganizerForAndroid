@@ -146,7 +146,17 @@ SETTINGS = {
     # series falls on the day, and the list would open under its bar -- the
     # pictures would change with the day they were taken.
     "reminder_last_shown": TODAY.isoformat(),
+    # The Calendar's offer of the notification closed, as a person closes it
+    # once (1.2.0): a notebook with dated notes and the notification off
+    # opened the Calendar under it, and the store's picture of the month
+    # showed a one-time question with the month's foot cut (2026-12-25).
+    "phone_reminder_offer_closed": True,
 }
+
+# The offer's words, which no picture of the Calendar may hold: a shot that
+# finds them is refused rather than saved, should the setting above stop
+# closing it.
+OFFER = "Want a notification on days"
 
 # The last shot: the same list in a dark theme.
 DARK = dict(SETTINGS, theme="dark")
@@ -193,7 +203,7 @@ SHOTS = [
      ["Light", "Dark", "Soft Lavender", "Warm Cream"], ["Ocean Blue", "Follow the phone"]),
     ("07-calendar", "The calendar: a series' days, a dated note, a painted day",
      [("back_to", "Your name"), ("tap_exact", "Calendar")],
-     ["📋 History", "Mon", "Sun", "🎂"], []),
+     ["📋 History", "Mon", "Sun", "🎂"], [OFFER]),
     ("08-wide", "On its side: the note beside the list, the rail at the left",
      [("tap_exact", "Notes"), ("turn", 1), ("tap", "Home-made bread")],
      ["Search notes", "Home-made bread", "500 g flour", "Calendar"], []),
@@ -202,7 +212,7 @@ SHOTS = [
     # side).
     ("09-wide-calendar", "On its side: the calendar, the note's day chosen, the note open beside it",
      [("tap_exact", "Calendar"), ("tap", BREAD_DAY)],
-     ["📋 History", "Home-made bread", "500 g flour"], []),
+     ["📋 History", "Home-made bread", "500 g flour"], [OFFER]),
     # Settings has no note beside it: a section open across the width.
     # Categories, which fits a phone on its side; Appearance's four themes
     # run off its foot.
@@ -237,7 +247,7 @@ GIF_FRAMES = [
     (700, [("tap", "Write your note"), ("type", "Pack the tent")], ["Pack the tent"], [], True),
     (1300, [("type", " and the stove.")], ["Pack the tent and the stove."], [], True),
     (1800, [("back_to", "Search notes")], ["Weekend trip", "Home-made bread"], [], False),
-    (1800, [("tap_exact", "Calendar")], ["📋 History", "Mon", "🎂"], [], False),
+    (1800, [("tap_exact", "Calendar")], ["📋 History", "Mon", "🎂"], [OFFER], False),
     (2200, [("tap_exact", "Notes"), ("settings", DARK)], ["Hi Maria,", "Weekend trip"], [], False),
 ]
 GIF_WIDTH = 360
@@ -282,7 +292,7 @@ TABLET_SHOTS = [
      ["Search notes", "Home-made bread", "500 g flour", "yeast"], ["electricity"]),
     ("3-calendar", "The calendar, the note's day chosen, the note open beside it",
      [("tap_exact", "Calendar"), ("tap", BREAD_DAY)],
-     ["📋 History", "Home-made bread", "500 g flour"], []),
+     ["📋 History", "Home-made bread", "500 g flour"], [OFFER]),
     # The note open is the idea: no other note's words, and not the empty
     # pane's line -- with only the first two gone, the empty pane passed.
     ("4-search", "Search narrowing the list to one note, open beside it",
