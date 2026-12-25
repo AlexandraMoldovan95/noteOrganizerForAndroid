@@ -175,6 +175,13 @@ the shorter screen the editor scrolls the note's title out of view while
 the keyboard is up, so `4-writing` is checked by the words around the
 cursor and the format bar's hint instead.
 
+Each set taken whole, and the banner, are written down in
+`build/play-listing/pictures.json` with the version of the app they show,
+read from the emulator, and each picture's SHA-256: `tools/keep_release.py`
+keeps no release whose pictures are of another version, keeps them beside
+the bundle, and names those that differ from the release kept before
+([Graphics](../PLAY_LISTING.md#graphics) says why).
+
 The icon is the launcher icon's ground as a full square with the mark at
 70% of it, since Google Play rounds only the corners. The banner is
 Midnight Purple's ground, read from `Themes.kt`; the app's name and one
@@ -198,10 +205,18 @@ calendar cut at the foot. The search shot is checked by what is gone as
 well as what is there: no other note's words and not the empty pane's
 line, so the note beside the list is the one the search found.
 
-**Current Play set:** made 2026-11-27 for 0.15.2, each picture looked at.
+**Current Play set:** made 2026-12-25 on the debug build of 1.3.2's
+code, with the feature graphic, each picture looked at: 1.2.0's one ≡ menu,
+Undo apart from Back, and Group by category and Import a code by the
+search had left six of the eight of 2026-11-27 (for 0.15.2) and the banner
+showing what the app no longer has. The Calendar's offer of the
+notification is closed in the notebook written for the camera, and a
+picture of the Calendar that still holds it is refused: the first run
+that day photographed the month under it, its foot cut.
 
-**Current tablet set:** made 2026-11-30 on the debug build of 1.0.0's
-code, each picture looked at; not on the listing yet.
+**Current tablet set:** made 2026-12-25 on the same build, each picture
+looked at; it replaces, once uploaded, the set of 2026-11-30 (1.0.0's
+code) that went on the listing for the first release.
 
 **Current set:** the light set and the dark one captured 2026-11-27 on
 the emulator, in English, for 0.15.2, so that Appearance shows the line

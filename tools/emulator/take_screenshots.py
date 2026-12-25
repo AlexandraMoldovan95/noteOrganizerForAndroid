@@ -40,6 +40,11 @@ itself out as on a tablet -- the rail at the left, the note beside the
 list. The one set goes in both of Google Play's tablet slots, 7-inch and
 10-inch.
 
+A set taken whole is written down with the version of the app it shows,
+read from the emulator, in build/play-listing/pictures.json: keep_release.py
+keeps no release whose pictures are of another version
+(tools/release_pictures.py).
+
 Needs: a running emulator with the debug app installed, and adb on the
 SDK path. Writes the app's own storage and scratch files on the emulator,
 and on the computer rewrites docs/screenshots/ (or build/play-listing/
@@ -58,6 +63,8 @@ from datetime import date, timedelta
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emulator_only import ADB, SHOT, adb, adb_bytes, capture, fresh_tree  # noqa: E402 -- every command goes to the emulator, never a phone
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import release_pictures  # noqa: E402 -- tools/, beside this folder
 
 PACKAGE = "ro.noteorganizer.app"
 NOTEBOOK = "files/notebook"
@@ -146,7 +153,17 @@ SETTINGS = {
     # series falls on the day, and the list would open under its bar -- the
     # pictures would change with the day they were taken.
     "reminder_last_shown": TODAY.isoformat(),
+    # The Calendar's offer of the notification closed, as a person closes it
+    # once (1.2.0): a notebook with dated notes and the notification off
+    # opened the Calendar under it, and the store's picture of the month
+    # showed a one-time question with the month's foot cut (2026-12-25).
+    "phone_reminder_offer_closed": True,
 }
+
+# The offer's words, which no picture of the Calendar may hold: a shot that
+# finds them is refused rather than saved, should the setting above stop
+# closing it.
+OFFER = "Want a notification on days"
 
 # The last shot: the same list in a dark theme.
 DARK = dict(SETTINGS, theme="dark")
@@ -193,7 +210,7 @@ SHOTS = [
      ["Light", "Dark", "Soft Lavender", "Warm Cream"], ["Ocean Blue", "Follow the phone"]),
     ("07-calendar", "The calendar: a series' days, a dated note, a painted day",
      [("back_to", "Your name"), ("tap_exact", "Calendar")],
-     ["📋 History", "Mon", "Sun", "🎂"], []),
+     ["📋 History", "Mon", "Sun", "🎂"], [OFFER]),
     ("08-wide", "On its side: the note beside the list, the rail at the left",
      [("tap_exact", "Notes"), ("turn", 1), ("tap", "Home-made bread")],
      ["Search notes", "Home-made bread", "500 g flour", "Calendar"], []),
@@ -202,7 +219,7 @@ SHOTS = [
     # side).
     ("09-wide-calendar", "On its side: the calendar, the note's day chosen, the note open beside it",
      [("tap_exact", "Calendar"), ("tap", BREAD_DAY)],
-     ["📋 History", "Home-made bread", "500 g flour"], []),
+     ["📋 History", "Home-made bread", "500 g flour"], [OFFER]),
     # Settings has no note beside it: a section open across the width.
     # Categories, which fits a phone on its side; Appearance's four themes
     # run off its foot.
@@ -237,7 +254,7 @@ GIF_FRAMES = [
     (700, [("tap", "Write your note"), ("type", "Pack the tent")], ["Pack the tent"], [], True),
     (1300, [("type", " and the stove.")], ["Pack the tent and the stove."], [], True),
     (1800, [("back_to", "Search notes")], ["Weekend trip", "Home-made bread"], [], False),
-    (1800, [("tap_exact", "Calendar")], ["📋 History", "Mon", "🎂"], [], False),
+    (1800, [("tap_exact", "Calendar")], ["📋 History", "Mon", "🎂"], [OFFER], False),
     (2200, [("tap_exact", "Notes"), ("settings", DARK)], ["Hi Maria,", "Weekend trip"], [], False),
 ]
 GIF_WIDTH = 360
@@ -282,7 +299,7 @@ TABLET_SHOTS = [
      ["Search notes", "Home-made bread", "500 g flour", "yeast"], ["electricity"]),
     ("3-calendar", "The calendar, the note's day chosen, the note open beside it",
      [("tap_exact", "Calendar"), ("tap", BREAD_DAY)],
-     ["📋 History", "Home-made bread", "500 g flour"], []),
+     ["📋 History", "Home-made bread", "500 g flour"], [OFFER]),
     # The note open is the idea: no other note's words, and not the empty
     # pane's line -- with only the first two gone, the empty pane passed.
     ("4-search", "Search narrowing the list to one note, open beside it",
@@ -385,9 +402,44 @@ def play_picture(data, name):
     if image.size != PLAY_SIZE:
         print("   %dx%d, not %dx%d -- not saved" % (image.size + PLAY_SIZE))
         return None
-    path = os.path.join(PLAY_OUT, "%d-%s.png" % (PLAY_ORDER[name], name[3:]))
+    path = os.path.join(PLAY_OUT, play_name(name))
     image.convert("RGB").save(path, "PNG", optimize=True)
     return path
+
+
+def play_name(name):
+    """A shot's file in Google Play's set: the listing's number, then its name."""
+    return "%d-%s.png" % (PLAY_ORDER[name], name[3:])
+
+
+def photographed():
+    """The versionName and versionCode of the app on the emulator -- the one
+    the pictures show -- or (None, None) when the emulator does not say."""
+    out = adb("shell", "dumpsys", "package", PACKAGE)
+    name = re.search(r"versionName=(\S+)", out)
+    code = re.search(r"versionCode=(\d+)", out)
+    return (name.group(1), code.group(1)) if name and code else (None, None)
+
+
+def record(play):
+    """A whole set taken: written down as the pictures of the version on the
+    emulator, for keep_release.py (tools/release_pictures.py says why).
+    False, said why, when the emulator does not name its app's version."""
+    version_name, version_code = photographed()
+    if not version_code:
+        print("the emulator does not say which version of the app it photographed: not recorded")
+        return False
+    if play:
+        kind, names = "phone", [play_name(name) for name in PLAY_ORDER]
+    else:
+        kind = "tablet"
+        names = ["%s/%s.png" % (folder, shot[0]) for folder, _size, _density in TABLET_SIZES
+                 for shot in TABLET_SHOTS]
+    release_pictures.stamp(kind, version_name, version_code, names, PLAY_OUT)
+    print("Recorded as the %s pictures of %s (versionCode %s): %s"
+          % (kind, version_name, version_code,
+             os.path.relpath(os.path.join(PLAY_OUT, release_pictures.STAMP), ANDROID)))
+    return True
 
 
 def put(name, value):
@@ -813,6 +865,8 @@ def main():
     print()
     if failed:
         print("NOT TAKEN: %s" % ", ".join(failed))
+        return 1
+    if (play or tablet) and not record(play):
         return 1
     print("Done. Every picture is this app, on a notebook written for")
     print("the camera -- never on anybody's real one.")
