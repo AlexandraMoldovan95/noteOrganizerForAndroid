@@ -10,6 +10,27 @@ on its side that still expected the list to keep room under its cards
 for the +, now in the rail; rewritten, its part walked again, all 25
 passed.
 
+For 1.3.2 again, on the morning of 2026-12-25, after a merged cell was
+given room for its words, rows and columns were made to go through a
+merge as in Excel, and what a review of the tables found was fixed: one
+run of the debug build of its code (versionCode 29), all 87 parts in
+nine groups, each on an emulator started cold: all 806 passed. Every
+part gave the same count of checks as in the run below but one:
+`merged_cells`, 19 where it gave 14, for Row below on a cell merged down
+putting the row under all of it, a cell merged across columns holding
+its words on one line, Column right on a merged cell putting the column
+after all of it, and a merged cell whose first column is hidden drawn on
+the column still shown. `table_extras` gave as many as before, two of
+them now asking that a hidden "---:" column be written "~---:" and come
+back with its colon, where they had asked for the side lost. Its
+photographs were looked at: the words on one line, the new column after
+the merged cell, and "a long line of words" on the Note column with Cost
+hidden. A first run of the same code stopped after 20 of the 87 parts,
+193 passed and 2 failed, when the disk holding the repository went away
+in the night: both failures were `exporting`'s, which could no longer
+read the desktop's fixture tool from it, and the third group could not
+start. It was run again from the start once the disk was back.
+
 For 1.3.2, on the evening of 2026-12-24, after a cell merged down was
 made one cell: one run of the debug build of its code (versionCode 29),
 all 87 parts in nine groups, each on an emulator started cold: all 801

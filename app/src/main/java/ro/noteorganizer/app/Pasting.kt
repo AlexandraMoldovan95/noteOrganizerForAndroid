@@ -332,7 +332,16 @@ object Pasting {
 
         val unframed = unframeLoneCells(reader.text.joinToString(""), reader.loneCells)
         val joined = unframed.text
-        val text = joined.trim('\n')
+        var text = joined.trim('\n')
+        if (reader.textCut) {
+            // Cut where the ceiling fell, a table's last row was left broken, a "|"
+            // alone after it; its pieces go, as the desktop's (ISSUES_LOG "What a review of the tables found").
+            val lines = text.split("\n").toMutableList()
+            while (lines.isNotEmpty() && PyText.lstrip(lines.last()).startsWith("|") && !isTableRow(lines.last())) {
+                lines.removeAt(lines.lastIndex)
+            }
+            text = lines.joinToString("\n")
+        }
         val dropped = joined.length - joined.trimStart('\n').length
         val length = text.codePointCount(0, text.length)
         for (i in 0 until reader.paragraphs.length()) {

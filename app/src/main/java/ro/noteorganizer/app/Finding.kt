@@ -97,9 +97,10 @@ object Finding {
             for ((r, row) in table.rows.withIndex()) {
                 for ((c, cell) in row.withIndex()) {
                     if (found.size >= CAP) break
-                    // Swallowed by a merge, or in a column the grid hides:
-                    // nothing there is drawn, so nothing there is found.
-                    if (cell == null || table.columns.getOrNull(c)?.hidden == true) continue
+                    // Swallowed by a merge, or in a column the grid hides: nothing there
+                    // is drawn, so nothing is found; a merged cell its first column
+                    // hidden is shown on its others, and found there.
+                    if (cell == null || (c until c + cell.colSpan).all { table.columns.getOrNull(it)?.hidden == true }) continue
                     if (cell.checked != null) continue
                     val text = cell.lines.joinToString(" ")
                     if (text == MERGE_LEFT || text == MERGE_UP) continue
