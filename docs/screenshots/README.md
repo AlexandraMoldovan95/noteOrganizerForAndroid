@@ -218,7 +218,14 @@ that day photographed the month under it, its foot cut.
 looked at; it replaces, once uploaded, the set of 2026-11-30 (1.0.0's
 code) that went on the listing for the first release.
 
-**Current set:** the light set and the dark one captured 2026-11-27 on
+**Current set:** the light set, the dark one and `demo.gif` captured
+2026-12-25 on the emulator, in English, on the debug build of 1.3.2's
+code, each picture and frame looked at: the set before still showed the
+note's separate ⓘ and ⋮, Undo beside Back and the list's ⋮, which 1.2.0
+replaced with one ≡, Undo apart, and Group by category and Import a code
+by the search; the Calendar is photographed without its one-time offer of
+the notification, closed in the camera's notebook. The set before it was
+captured 2026-11-27 on
 the emulator, in English, for 0.15.2, so that Appearance shows the line
 under its switch that names the other mode's first theme (new on
 2026-11-22, after the set before was taken); beside it only the dates
