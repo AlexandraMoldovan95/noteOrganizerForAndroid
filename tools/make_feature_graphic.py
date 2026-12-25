@@ -30,10 +30,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 ANDROID = os.path.dirname(HERE)
 sys.path.insert(0, os.path.join(HERE, "emulator"))
 from emulator_only import adb  # noqa: E402 -- the font is read from the emulator, never a phone
+import release_pictures  # noqa: E402 -- beside this file
 
 THEMES = os.path.join(ANDROID, "app", "src", "main", "java", "ro", "noteorganizer", "app", "Themes.kt")
-OUT = os.path.join(ANDROID, "build", "play-listing")
-SCREEN = os.path.join(OUT, "1-note-list.png")
+OUT = release_pictures.PLAY_OUT
+SCREEN = os.path.join(OUT, release_pictures.BANNER_SOURCE)
 FONT = "/system/fonts/Roboto-Regular.ttf"
 
 SIZE = (1024, 500)
@@ -141,6 +142,16 @@ def main():
     print("Google Play's feature graphic, %dx%d, %s, %d KB"
           % (banner.width, banner.height, banner.mode, os.path.getsize(path) // 1024))
     print("   %s" % os.path.relpath(path, ANDROID))
+    # Written down as of the version the list it shows was taken on, and of
+    # that very picture: a phone set taken again afterwards leaves this
+    # banner behind, and keep_release.py says so (tools/release_pictures.py).
+    phone = (release_pictures.load(OUT) or {}).get("phone")
+    if not phone:
+        print("The phone set was never recorded: take it with `--play` first, then this again")
+        return 1
+    release_pictures.stamp("banner", phone["versionName"], phone["versionCode"],
+                           [os.path.basename(path)], OUT, drawn_from=release_pictures.BANNER_SOURCE)
+    print("Recorded as the banner of %s (versionCode %s)" % (phone["versionName"], phone["versionCode"]))
     return 0
 
 

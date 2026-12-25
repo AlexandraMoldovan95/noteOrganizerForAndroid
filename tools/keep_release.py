@@ -14,10 +14,14 @@ It refuses:
 - a bundle signed with a debug key, which Google Play refuses too (the
   upload key is named as app/build.gradle.kts says);
 - a bundle older than the code, or a mapping not written by the same build;
-- a version already kept, so a kept release is never written over.
+- a version already kept, so a kept release is never written over;
+- Google Play's pictures of another version, or changed after they were
+  taken (tools/release_pictures.py: 1.3.2 went to review with 0.15.2's).
 
 It writes <folder>/<versionName>-<versionCode>/ with the bundle, the
-mapping and SHA256SUMS.txt, which also names the key that signed it.
+mapping and SHA256SUMS.txt, which also names the key that signed it, and
+the pictures in play-listing/; it names those that differ from the
+release kept before, the ones to upload.
 """
 import hashlib
 import os
@@ -25,6 +29,8 @@ import re
 import shutil
 import subprocess
 import sys
+
+import release_pictures
 
 sys.stdout.reconfigure(encoding="utf-8")
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -118,6 +124,14 @@ def main():
     if os.path.realpath(target).startswith(os.path.realpath(ANDROID) + os.sep):
         print("%s is inside the repository: keep releases outside it" % target)
         return 1
+    wrong = release_pictures.problems(name, code)
+    if wrong:
+        print("Google Play's pictures are not this release's:")
+        for line in wrong:
+            print("   - %s" % line)
+        print("Take them on %s: take_screenshots.py --play, then --tablet, then"
+              " make_feature_graphic.py (docs/screenshots/README.md#google-plays-set)" % name)
+        return 1
     os.makedirs(target)
     kept_bundle = os.path.join(target, "note-organizer-%s.aab" % name)
     kept_mapping = os.path.join(target, "mapping-%s.txt" % name)
@@ -133,7 +147,31 @@ def main():
     print("Kept %s (versionCode %s), signed by %s" % (name, code, owner))
     for path in sorted(os.listdir(target)):
         print("   %s" % os.path.join(target, path))
+    tell_pictures(folder, target, code)
     return 0
+
+
+def tell_pictures(folder, target, code):
+    """The pictures kept beside the bundle, and those that differ from the
+    release kept before: the ones to upload to Google Play."""
+    kept = release_pictures.keep(release_pictures.PLAY_OUT, target)
+    before = release_pictures.kept_before(folder, code)
+    if not before:
+        print("Google Play's pictures kept in %s; no earlier release here keeps its own,"
+              " so upload them all" % kept)
+        return
+    pairs = os.path.join(target, "play-listing-changed")
+    changed, same, added = release_pictures.compare(kept, os.path.join(before, "play-listing"), pairs)
+    print("Google Play's pictures, against %s:" % os.path.basename(before))
+    if not changed and not added:
+        print("   none changed: nothing to upload")
+        return
+    for name in changed + added:
+        print("   upload %s%s" % (name, "" if name in changed else " (new)"))
+    print("   unchanged: %s" % (", ".join(same) or "none"))
+    if changed and os.path.isdir(pairs):
+        print("   each changed one beside its old self, to be looked at (a date that only moved"
+              " needs no upload): %s" % pairs)
 
 
 if __name__ == "__main__":

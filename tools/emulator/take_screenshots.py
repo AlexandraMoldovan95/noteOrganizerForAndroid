@@ -40,6 +40,11 @@ itself out as on a tablet -- the rail at the left, the note beside the
 list. The one set goes in both of Google Play's tablet slots, 7-inch and
 10-inch.
 
+A set taken whole is written down with the version of the app it shows,
+read from the emulator, in build/play-listing/pictures.json: keep_release.py
+keeps no release whose pictures are of another version
+(tools/release_pictures.py).
+
 Needs: a running emulator with the debug app installed, and adb on the
 SDK path. Writes the app's own storage and scratch files on the emulator,
 and on the computer rewrites docs/screenshots/ (or build/play-listing/
@@ -58,6 +63,8 @@ from datetime import date, timedelta
 sys.stdout.reconfigure(encoding="utf-8")
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from emulator_only import ADB, SHOT, adb, adb_bytes, capture, fresh_tree  # noqa: E402 -- every command goes to the emulator, never a phone
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import release_pictures  # noqa: E402 -- tools/, beside this folder
 
 PACKAGE = "ro.noteorganizer.app"
 NOTEBOOK = "files/notebook"
@@ -395,9 +402,44 @@ def play_picture(data, name):
     if image.size != PLAY_SIZE:
         print("   %dx%d, not %dx%d -- not saved" % (image.size + PLAY_SIZE))
         return None
-    path = os.path.join(PLAY_OUT, "%d-%s.png" % (PLAY_ORDER[name], name[3:]))
+    path = os.path.join(PLAY_OUT, play_name(name))
     image.convert("RGB").save(path, "PNG", optimize=True)
     return path
+
+
+def play_name(name):
+    """A shot's file in Google Play's set: the listing's number, then its name."""
+    return "%d-%s.png" % (PLAY_ORDER[name], name[3:])
+
+
+def photographed():
+    """The versionName and versionCode of the app on the emulator -- the one
+    the pictures show -- or (None, None) when the emulator does not say."""
+    out = adb("shell", "dumpsys", "package", PACKAGE)
+    name = re.search(r"versionName=(\S+)", out)
+    code = re.search(r"versionCode=(\d+)", out)
+    return (name.group(1), code.group(1)) if name and code else (None, None)
+
+
+def record(play):
+    """A whole set taken: written down as the pictures of the version on the
+    emulator, for keep_release.py (tools/release_pictures.py says why).
+    False, said why, when the emulator does not name its app's version."""
+    version_name, version_code = photographed()
+    if not version_code:
+        print("the emulator does not say which version of the app it photographed: not recorded")
+        return False
+    if play:
+        kind, names = "phone", [play_name(name) for name in PLAY_ORDER]
+    else:
+        kind = "tablet"
+        names = ["%s/%s.png" % (folder, shot[0]) for folder, _size, _density in TABLET_SIZES
+                 for shot in TABLET_SHOTS]
+    release_pictures.stamp(kind, version_name, version_code, names, PLAY_OUT)
+    print("Recorded as the %s pictures of %s (versionCode %s): %s"
+          % (kind, version_name, version_code,
+             os.path.relpath(os.path.join(PLAY_OUT, release_pictures.STAMP), ANDROID)))
+    return True
 
 
 def put(name, value):
@@ -823,6 +865,8 @@ def main():
     print()
     if failed:
         print("NOT TAKEN: %s" % ", ".join(failed))
+        return 1
+    if (play or tablet) and not record(play):
         return 1
     print("Done. Every picture is this app, on a notebook written for")
     print("the camera -- never on anybody's real one.")
