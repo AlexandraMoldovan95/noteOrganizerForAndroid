@@ -167,6 +167,7 @@ past the others:
     py tools/check_workflows.py        # CI's token only reads; every action is pinned to a commit
     py tools/check_fix_mutants.py      # a change to the app's code names its mutant, or why it has none
     py tools/check_test_plan.py        # the test plan's count in qa/README is the plan's
+    py tools/check_release_pictures.py # no release kept with Google Play's pictures of another version
 
 And for a change anybody will see, the walk on the emulator
 (`py tools/emulator/walk.py <folder>`), with its photographs looked at.
@@ -190,7 +191,18 @@ user's own `~/.gradle/gradle.properties`, or `NOTEORG_UPLOAD_KEY`) -- and
 kept once per version beside its R8 mapping, outside the repository:
 
     gradlew.bat bundleRelease
-    py tools/keep_release.py           # refuses a debug-signed bundle, keeps the .aab and mapping.txt
+    py tools/emulator/take_screenshots.py --play     # Google Play's pictures, on this version,
+    py tools/emulator/take_screenshots.py --tablet   # each set recorded with the version it shows
+    py tools/make_feature_graphic.py
+    py tools/keep_release.py           # refuses a debug-signed bundle or pictures of another version,
+                                       # keeps the .aab, mapping.txt and pictures, names those to upload
+
+The pictures come before the owner is asked to release, never after (her
+rule, 2026-12-25): 1.3.2 reached review with 0.15.2's, which showed menus
+1.2.0 had replaced. They are taken on every version, whether or not its
+screens changed -- the judgement that failed is not asked again (her
+choice) -- and keep_release.py names the ones that differ from the release
+kept before, so she uploads only those.
 
 CI runs the first list, all but `check_interop.py`, which needs the
 tests' output beside the desktop's code

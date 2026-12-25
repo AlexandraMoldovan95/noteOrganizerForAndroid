@@ -7,8 +7,8 @@ story.
 
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
-**the code**, or in **the design**. Twenty-nine of the hundred and
-twenty-two are about the checking. A few words carry a sense of their own here (a
+**the code**, or in **the design**. Thirty of the hundred and
+twenty-three are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
 
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-25](#pictures-of-a-version-already-gone) | checking | 1.3.2 was sent for review with the listing's pictures of 0.15.2, which showed menus 1.2.0 had replaced: the rule to retake them was written, no step asked for it, and whether the screens had changed was a judgement that failed | A rule that only asks waits for the day nobody remembers it: make the tool that does the work refuse what breaks it |
 | [2026-12-25](#what-a-review-of-the-tables-found) | code | A review of the tables against Excel, asked for by the owner, found more: a hidden column forgot its width; two boxes merged became words; a merged cell whose first column was hidden lost its words, drawn, found and exported; one merged down was a line taller than its words; a swallowed cell's colour came back after Split; an emoji was counted one character and cut by Fit; one long cell padded every row | A review against the spreadsheet everyone knows finds the operations nobody tried with a merged or hidden cell: check each, then fix it everywhere |
 | [2026-12-25](#a-merged-cell-with-no-room) | code | On the desktop, long words in a cell merged across columns were cut short and Autofit made it narrower; Insert column right on it went inside it, splitting it. The phone's Fit, Add and Delete had the same: a merged cell's words wrapped in its columns' own widths, a row or column added inside it split it, and its first row or column deleted made the cell before it swallow the one after | A merged cell spans what other cells are measured by: every operation that counts per column or row must ask what it does to it |
 | [2026-12-24](#a-merged-cell-that-was-still-two) | code | A cell merged down showed the line between its old rows, lit its lower part alone at a tap, and had the first row's handles, the bottom one in the middle of the cell; a merge of a row made taller put its empty lines between the words, which held the row taller than any handle reached. The desktop joined the same way, and kept the old edges as rules to grab inside a merged cell | A merge promises the cells are one: when one sign of the old cells is found, look for the others in everything drawn per cell |
@@ -147,6 +148,45 @@ points with.
 
 Findings still open, and those closed since, are at the
 [end](#still-open).
+
+---
+
+## Pictures of a version already gone
+
+**2026-12-25.** 1.3.2 was sent to Google Play for review with the
+listing's pictures of 0.15.2. Six of the eight phone pictures, five of the
+six tablet ones and the banner still showed the note's separate ⓘ and ⋮,
+Undo beside Back and the list's ⋮, which 1.2.0 had replaced with one ≡,
+Undo apart, and Group by category and Import a code by the search. It was
+found only after the release was in review, while checking whether the
+project's site needed changing; another upload for the pictures alone can
+send an app to the back of the review queue, so they wait for the release.
+
+The rule was written: "the screenshots are retaken on the version
+released" ([PLAY_LISTING](PLAY_LISTING.md), and the desktop's listing the
+same). Nothing in the release's steps asked for it, and whether a version
+changed what the screens show was left to a judgement that failed: 1.2.0's
+menus were in the changelog and were not connected with the pictures. The
+desktop's Store pictures, checked the same day, were the same as 1.1.0's,
+only because nothing in them had changed.
+
+So the judgement is not asked any more (the owner's choice): the
+screenshot tool and the banner's write down the version they photographed,
+read from the emulator, and each picture's SHA-256
+(`build/play-listing/pictures.json`); `tools/keep_release.py` keeps no
+release whose pictures are of another version, or changed or missing after
+they were taken. It keeps them beside the bundle and names those that
+differ from the release kept before: the only ones to upload, with a pair
+drawn for each to tell a moved date from a changed screen. The refusals and
+the wiring are held by `tools/check_release_pictures.py`, in CI, whose
+nine mutants all fail it. Retaking the set also found the Calendar
+photographed under its one-time offer of the notification, the month's
+foot cut; the camera's notebook now has the offer closed, and a picture of
+the Calendar holding its words is refused.
+
+**Kind:** checking. **Lesson:** a rule that only asks is a rule that waits
+for the day nobody remembers it: make the tool that does the work refuse
+what breaks it, and take the judgement out of the step that failed.
 
 ---
 

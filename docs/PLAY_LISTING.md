@@ -153,6 +153,14 @@ ignores; they are remade rather than kept, like the desktop's pictures for the M
     py tools/make_launcher_icon.py --play           icon-512.png
     py tools/make_feature_graphic.py                feature-graphic.png
 
+They are made again for every version released, before the owner is asked to release it: each
+set is recorded with the version it shows (`build/play-listing/pictures.json`), and
+`tools/keep_release.py` keeps no release whose pictures are of another version. It keeps the
+pictures beside the bundle and names those that differ from the release kept before, the only
+ones to upload; a picture whose only change is a date worked out from the day it was taken is
+drawn beside its old self, to be looked at (the owner's choice, 2026-12-25, after 1.3.2 reached
+review with 0.15.2's pictures: [why](../tools/release_pictures.py)).
+
 | Asset | Google Play's rule | What it is |
 |---|---|---|
 | App icon | 512 × 512 px, 32-bit PNG with alpha, at most 1 MB; full square, Google Play rounds its corners and adds the shadow | The launcher icon's drawing (the desktop's `tools/make_icon.py`) on its ground as a full square, the mark at 70% of the side, since Google Play cuts only the corners |
@@ -251,8 +259,9 @@ page, as the privacy policy does).
   owner is told before.
 - **The bundle and its `mapping.txt` kept, once per version**, outside the repository, so a
   crash's trace from an older version can still be read: `gradlew.bat bundleRelease`, then
-  `py tools/keep_release.py`, which refuses a debug-signed bundle, one older than the code, and a
-  version kept already.
+  `py tools/keep_release.py`, which refuses a debug-signed bundle, one older than the code, a
+  version kept already, and Google Play's pictures of another version
+  ([Graphics](#graphics)).
 - **The version at launch is 1.0.0** for both apps (the desktop's ROADMAP,
   [At the real launch](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/ROADMAP.md#at-the-real-launch-100-and-after)),
   computed and shown to the owner before it is set.

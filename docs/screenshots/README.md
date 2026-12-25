@@ -175,6 +175,13 @@ the shorter screen the editor scrolls the note's title out of view while
 the keyboard is up, so `4-writing` is checked by the words around the
 cursor and the format bar's hint instead.
 
+Each set taken whole, and the banner, are written down in
+`build/play-listing/pictures.json` with the version of the app they show,
+read from the emulator, and each picture's SHA-256: `tools/keep_release.py`
+keeps no release whose pictures are of another version, keeps them beside
+the bundle, and names those that differ from the release kept before
+([Graphics](../PLAY_LISTING.md#graphics) says why).
+
 The icon is the launcher icon's ground as a full square with the mark at
 70% of it, since Google Play rounds only the corners. The banner is
 Midnight Purple's ground, read from `Themes.kt`; the app's name and one
