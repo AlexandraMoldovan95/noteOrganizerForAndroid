@@ -108,6 +108,13 @@ only.
   they go after it, and one put in through a merged cell widens it.
   Deleting a merged cell's first row or column made the cell before it
   swallow the one after; now it shrinks, keeping its words.
+- **Tables keep what you set.** A column hidden and shown again keeps the
+  width it was given. Two checkboxes merged stay a checkbox, the first. A
+  merged cell whose first column is hidden keeps its words, on the screen,
+  in Find and in the export. A cell merged down is no taller than its
+  words; a merged cell split no longer brings back a colour it swallowed;
+  an emoji in a cell is no longer cut by Fit; and one very long cell no
+  longer fills the note with spaces.
 
 ---
 

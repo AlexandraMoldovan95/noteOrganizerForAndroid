@@ -8,7 +8,7 @@ story.
 Newest first. The *Kind* column says where the failure lived: in **the
 checking** (a tool or a test whose verdict could not be trusted), in
 **the code**, or in **the design**. Twenty-nine of the hundred and
-twenty-one are about the checking. A few words carry a sense of their own here (a
+twenty-two are about the checking. A few words carry a sense of their own here (a
 bar's *word*, a *road*, a *look*, a *round*, *the lows*):
 [the house words](../CLAUDE.md#house-words).
 
@@ -22,6 +22,7 @@ points with.
 
 | Date | Kind | What happened | The lesson |
 |---|---|---|---|
+| [2026-12-25](#what-a-review-of-the-tables-found) | code | A review of the tables against Excel, asked for by the owner, found more: a hidden column forgot its width; two boxes merged became words; a merged cell whose first column was hidden lost its words, drawn, found and exported; one merged down was a line taller than its words; a swallowed cell's colour came back after Split; an emoji was counted one character and cut by Fit; one long cell padded every row | A review against the spreadsheet everyone knows finds the operations nobody tried with a merged or hidden cell: check each, then fix it everywhere |
 | [2026-12-25](#a-merged-cell-with-no-room) | code | On the desktop, long words in a cell merged across columns were cut short and Autofit made it narrower; Insert column right on it went inside it, splitting it. The phone's Fit, Add and Delete had the same: a merged cell's words wrapped in its columns' own widths, a row or column added inside it split it, and its first row or column deleted made the cell before it swallow the one after | A merged cell spans what other cells are measured by: every operation that counts per column or row must ask what it does to it |
 | [2026-12-24](#a-merged-cell-that-was-still-two) | code | A cell merged down showed the line between its old rows, lit its lower part alone at a tap, and had the first row's handles, the bottom one in the middle of the cell; a merge of a row made taller put its empty lines between the words, which held the row taller than any handle reached. The desktop joined the same way, and kept the old edges as rules to grab inside a merged cell | A merge promises the cells are one: when one sign of the old cells is found, look for the others in everything drawn per cell |
 | [2026-12-23](#a-fit-that-counted-what-the-file-pads) | code | Fit this column and Fit all left a table's box wider than its words: Fit counted what the file is padded by (a cell's lines joined, `<br>` and all, the floor of eight), not the widest line the grid draws; and a separator put in gave every other column that count, so one column made wider moved the rest. The desktop had both | A count kept for one purpose is a guess for another: when the drawing learns a rule, ask what else works out the same width |
@@ -148,6 +149,44 @@ Findings still open, and those closed since, are at the
 [end](#still-open).
 
 ---
+
+## What a review of the tables found
+
+**2026-12-25.** After the story below, the owner asked for a review of the
+tables of both apps, with Excel as the model, and how they meet the rest of
+the app. Besides the deletes below, it found these on the phone, each
+checked before it was fixed, in a unit test or read from the code (the
+desktop's are in its own
+[issues log](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/ISSUES_LOG.md#what-a-review-of-the-tables-found)):
+a column hidden and shown again came back at its automatic width, the one
+set lost; two boxes merged became the words "[ ] [x]"; a merged cell whose
+first column was hidden lost its words, skipped with the column by the grid,
+the find bar and the export; a cell merged down holding more lines than its
+rows was a line taller than its words; a swallowed cell's colour came back
+after Split; an emoji, or a letter East Asian scripts draw wide, was counted
+one character and drawn about two, so Fit cut it with "…"; and one very long
+cell padded every row of its table, up to 100,000 spaces.
+
+Each was a question asked of one cell's column or line where a merged cell,
+or a hidden one, answers otherwise. A hidden column is now written `~`
+before the cell it is when shown (`~----------`, ten wide; `~` alone with
+no width or side, as before): an older version shows such a separator as a
+row of dashes until it is updated, which the owner accepted. Boxes alone
+keep the first, as Excel keeps the first cell's. A merged cell whose first
+column is hidden is drawn, found and exported on its columns still shown.
+Its lines are shared by its rows, what they lack on its last, whose handle
+moves it (`lineCountsOf`, `rowFloor`). A merge drops the swallowed cells'
+colours. The grid counts characters as it draws them (`displayChars`); the
+file's padding still counts code points, as the desktop's does. A table pads
+at most 20,000 spaces, the desktop's number too; that brought out an older
+fault, a paste cut at its ceiling inside a table row keeping the broken row
+and a "|" alone after it (hidden while such a table was lined up and cut
+again to whole rows), and a cut now drops those pieces.
+
+**Lesson:** a review asked to compare with the spreadsheet everyone knows
+finds what no field report has: the operations nobody tried with a merged
+or a hidden cell. Check each finding before fixing it; then fix it
+everywhere the same question is asked.
 
 ## A merged cell with no room
 
