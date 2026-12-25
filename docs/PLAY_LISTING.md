@@ -5,9 +5,12 @@ it, kept here so the listing says what the app does, no more and no less, and ch
 Each field that is pasted is in a block, ready to paste as it is. The listing is in English, like
 the app.
 
-**Where it stands (2026-12-20).** The app is public on Google Play since 2026-12-17, as 1.0.0.
+**Where it stands (2026-12-25).** The app is public on Google Play since 2026-12-17, as 1.0.0.
 Its first update, 1.1.0, went to a fifth of the people on 2026-12-18 and to everyone on
-2026-12-20 ([Production](#production)).
+2026-12-20. 1.2.0 to 1.3.1 went to internal testing only, each found wanting on the owner's
+phone; 1.3.2, which carries all of them, was sent for review to everyone at once on 2026-12-25
+([Production](#production)), with the listing's pictures retaken on it, to be uploaded once it
+is published ([Graphics](#graphics)).
 
 Three things keep it true, as for the desktop app's listing in the Microsoft Store:
 
@@ -319,6 +322,23 @@ What's new in 1.1.0
 • Tables: a merged cell can be merged further, and a cell merged down is framed whole when chosen and can be tapped anywhere.
 ```
 
+1.2.0, 1.2.1, 1.3.0 and 1.3.1 went to internal testing alone, each with notes of its own that
+nobody outside it read. For 1.3.2, version code 29, the release that carries them all to everyone
+(497 characters), shorter from 1.3.0 on, the owner's choice of 2026-12-23: one line for each
+change a person sees, the changelog keeping the detail:
+
+```
+What's new in 1.3.2
+• A short guide in Settings → About.
+• One ≡ note menu; Group by category, Import a code by the search.
+• Undo moved away from Back.
+• Colour, highlight, size and font work as you type.
+• The Calendar can turn on a day's notification.
+• Backup warns that uninstalling deletes notes.
+• Tables: tap to choose, again to write; drag a row to see all its words; Fit to its words; one + Add; "|" stays; merged cells act as one.
+• Fixes: the largest text; words the keyboard corrects.
+```
+
 ## Production
 
 - **Countries**: all that Google Play serves: 176 and the rest of the world, China left out by
@@ -326,14 +346,19 @@ What's new in 1.1.0
 - **The first release went to everyone at once** (1.0.0, version code 23, public on
   2026-12-17): Google Play has no staged rollout for an app's first release, only for updates
   ([help](https://support.google.com/googleplay/android-developer/answer/6346149)).
-- **Every update after it is a staged rollout**: a share of people first, raised after a few
-  quiet days, with crashes and "isn't responding" watched; halted first when something is wrong.
+- **An update after it is a staged rollout, unless the owner chooses otherwise**: a share of
+  people first, raised after a few quiet days, with crashes and "isn't responding" watched;
+  halted first when something is wrong.
   The steps are written in the desktop repository's
   [Android release reference](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/RELEASE_ANDROID.md#rolling-out-and-stopping-a-release).
   1.1.0 went to 20% on 2026-12-18 and to 100% on 2026-12-20, after Android vitals showed no
   crash and no "isn't responding" for it. While the app has few installs a fifth is a handful
   of phones, so that look says little; what stands behind an update is still the tests, the walk
-  and the owner's own phone.
+  and the owner's own phone. So 1.3.2 was sent to everyone at once on 2026-12-25, the owner's
+  call: Play Console counted 13 installs on active devices, a fifth of them two or three phones,
+  and the release had passed the whole walk (806 of 806) and her own phone from internal testing.
+  The desktop's 1.2.0 went to everyone at once in the Microsoft Store the same day, for the same
+  reasons.
 - **The page is live**, so `Links.STORE` holds its address since 1.1.0, and Settings → About
   shows Feedback with Write a review.
 - **The privacy page** is compared with `docs/PRIVACY.md` before the build goes out, as at every
