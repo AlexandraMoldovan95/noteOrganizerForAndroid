@@ -551,10 +551,12 @@ object Exporting {
                 val cells = StringBuilder()
                 for ((c, bounds) in row.withIndex()) {
                     val (start, end) = bounds
-                    if (c in rowCovered || c in rowHidden) continue
+                    if (c in rowCovered) continue
                     val (rs, colSpan) = rowSpans[c] ?: (1 to 1)
-                    // A merge across a hidden column narrows by what the page will not show.
-                    val cs = colSpan - countBetween(rowHiddenInOrder, c, c + colSpan)
+                    // A merge across a hidden column narrows by what the page will not show;
+                    // its first one hidden, it is on the page still, its words with it.
+                    val cs = colSpan - countBetween(rowHiddenInOrder, c, c + colSpan) - (if (c in rowHidden) 1 else 0)
+                    if (cs < 1) continue
                     var attr = ""
                     if (cs > 1) attr += " colspan=\"$cs\""
                     if (rs > 1) attr += " rowspan=\"$rs\""

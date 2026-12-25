@@ -3651,6 +3651,20 @@ def merged_cells(folder):
     check_settled("Add, Column right on a merged cell puts the column after all of it, the cell as it was",
                   room, lambda r: len(r) > 3 and r[2] == ["fuel", words, "<", ""] and r[3] == ["tolls", "45", "cash", ""])
     back_to("Search notes")
+    # Its first column hidden (the review of the tables): its words went with it.
+    choose_cell("Room", words)
+    tap("More", exact=True, wait=1.2)
+    for _ in range(3):
+        if find("Hide this column", exact=True):
+            break
+        adb("shell", "input", "swipe", "540", "2100", "540", "1300", "400")
+        time.sleep(0.8)
+    tap("Hide this column", exact=True, wait=1.5)
+    hid = settle(room, lambda r: len(r) > 1 and r[1][1].startswith("~"))
+    check("a merged cell, its first column hidden, is drawn on the column still shown, its words with it",
+          bool(hid) and len(hid) > 1 and hid[1][1].startswith("~") and find(words) is not None, repr(hid[:2] if hid else hid))
+    shot(folder, "66d-merged-first-hidden", words)
+    back_to("Search notes")
 
 
 def seam_down(x, top, bottom):

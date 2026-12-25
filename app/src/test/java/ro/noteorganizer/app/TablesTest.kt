@@ -616,8 +616,8 @@ class TablesTest {
     @Test
     fun `a cell merged down is one cell over its rows, its words alone in its first row, its bottom on its last`() {
         val t = table("| A | B |", "| --- | --- |", "| Gggg | <br><br><br> |", "| one | ^ |", "| two | ^ |", "| x | y |")
-        // Its empty lines are not a height its first row keeps: no handle reaches them.
-        assertEquals(1, t.rowLines(1))
+        // Its empty lines are not a height its first row keeps, nor its last: no handle reaches them.
+        assertEquals(listOf(1, 1, 1, 1, 1), t.rows.indices.map { t.rowLines(it) })
         assertEquals(3, t.bottomRowOf(CellAt(1, 1)))
         assertEquals("a cell not merged down ends on its own row", 1, t.bottomRowOf(CellAt(1, 0)))
         assertTrue(t.mergedDown(CellAt(1, 1)))
@@ -714,6 +714,70 @@ class TablesTest {
         val roomy = mutableListOf(20, 20)
         shareSpanRoom(roomy, listOf(Triple(0, 1, 30)), { true })
         assertEquals(listOf(20, 20), roomy)
+    }
+
+    // What a review of the tables found, 2026-12-25 (ISSUES_LOG "What a review of the tables found").
+
+    @Test
+    fun `a hidden column keeps its width and side, so Show gives them back`() {
+        val lines = listOf("| A | B |", "| ---------- | :--: |", "| a | b |")
+        val hidden = hideColumn(hideColumn(lines, 0), 1)
+        assertEquals("| ~---------- | ~:--: |", hidden[1].replace(Regex(" +"), " "))
+        assertTrue(isSeparatorRow(hidden[1]))
+        assertEquals(listOf(TableColumn(null, true, 10), TableColumn(CellAlign.CENTER, true, 4)), parseSeparator(hidden[1]))
+        assertEquals(listOf(10, 4), parseSeparator(unhideAllColumns(hidden)[1]).map { it.width })
+        // With neither, "~" alone, as every version wrote it; anything but dashes after it is no separator.
+        assertEquals(listOf("~"), separatorCells(listOf(TableColumn(null, true))))
+        assertFalse(isSeparatorRow("| ~x | --- |"))
+        assertFalse(isSeparatorRow("| ~~ | --- |"))
+    }
+
+    @Test
+    fun `boxes merged keep one box, the first, as Excel keeps the first cell's`() {
+        val lines = listOf("| A | B |", "| --- | --- |", "| [ ] | [x] |")
+        val plan = mergePlan(lines, CellAt(1, 1), up = false)!!
+        assertEquals(CellWrite(CellAt(1, 0), "[ ]"), plan.writes.first())
+        assertEquals(listOf(CellAt(1, 0)), plan.pieces)
+        // A box and words keep both, as before.
+        val mixed = listOf("| A | B |", "| --- | --- |", "| [x] | milk |")
+        assertEquals("[x] milk", mergePlan(mixed, CellAt(1, 1), up = false)!!.writes.first().text)
+    }
+
+    @Test
+    fun `a cell merged down is as tall as its words, what its rows lack on its last`() {
+        val t = table("| A | B |", "| --- | --- |", "| one<br>two<br>three | x |", "| ^ | y |", "| s | t |")
+        assertEquals(listOf(1, 1, 2, 1), t.rows.indices.map { t.rowLines(it) })
+        assertEquals("a drag leaves the last row what the merged words need", 2, t.rowFloor(2))
+        assertEquals(1, t.rowFloor(1))
+    }
+
+    @Test
+    fun `an emoji or a wide letter is two of the grid's characters, a joined mark none`() {
+        assertEquals(2, displayChars("\uD83D\uDE00"))
+        assertEquals(4, displayChars("中文"))
+        assertEquals(1, displayChars("e\u0301"))
+        assertEquals(5, displayChars("fuel│"))
+        // Fit gives an emoji cell its drawn width.
+        val lines = listOf("| A | B |", "| --- | --- |", "| \uD83D\uDE00\uD83D\uDE00\uD83D\uDE00 | b |")
+        assertEquals(6, parseTable(autofitColumn(lines, 0)).columns[0].width)
+    }
+
+    @Test
+    fun `a merged cell, its first column hidden, is drawn, found and exported on its others`() {
+        val lines = listOf("| A | B | C |", "| ~ | --- | --- |", "| wide words | < | < |", "| p | q | r |")
+        val html = Exporting.noteToHtml(lines.joinToString("\n"), inlineTables = true)
+        assertTrue(html, "wide words" in html && "colspan=\"2\"" in html && ">p<" !in html)
+        fun found(word: String) = Finding.scan(lines.joinToString("\n"), word, matchCase = true)
+            .filterIsInstance<Finding.InCell>().map { it.row to it.column }
+        assertEquals("found where it is drawn", listOf(1 to 0), found("wide"))
+        assertEquals("a cell of the hidden column alone is not found", emptyList<Pair<Int, Int>>(), found("p"))
+    }
+
+    @Test
+    fun `a table pads no more than twenty thousand spaces, a long cell over thirty rows left ragged`() {
+        assertEquals(20_000, MAX_TABLE_PADDING)
+        val rows = listOf(listOf("x".repeat(3000), "y")) + List(30) { listOf("a", "b") }
+        assertTrue(formatTable(rows, rows.map { listOf(CellAlign.LEFT, CellAlign.LEFT) }).joinToString("\n").length < 3000 + 31 * 20)
     }
 
     @Test
@@ -935,10 +999,10 @@ class TablesTest {
         assertEquals("three or fewer reads back as no width, so four at least",
                      "| ---- | -------: |", setColumnWidth(table, 0, 2)[1])
         val hidden = hideColumn(table, 1)
-        assertEquals(listOf(table[0], "| -------- | ~ |", table[2]), hidden)
-        assertEquals("a hidden column comes back with no width of its own",
-                     "| -------- | --- |", unhideAllColumns(hidden)[1])
-        assertEquals("a width set shows the column again", "| -------- | ------ |", setColumnWidth(hidden, 1, 6)[1])
+        assertEquals(listOf(table[0], "| -------- | ~-------: |", table[2]), hidden)
+        assertEquals("a hidden column comes back with the width and side it had (with none, until 2026-12-25)",
+                     "| -------- | -------: |", unhideAllColumns(hidden)[1])
+        assertEquals("a width set shows the column again", "| -------- | -----: |", setColumnWidth(hidden, 1, 6)[1])
         val bare = listOf("| Item | Cost |", "| fuel | 120 |")
         assertEquals(listOf(bare[0], "| ---- | --- |", bare[1]), autofitColumn(bare, 0))
         assertEquals(listOf(bare[0], "| ---------- | --- |", bare[1]), setColumnWidth(bare, 0, 10))

@@ -214,7 +214,11 @@ fun TableView(
                 var c = 0
                 while (c < row.size) {
                     val column = table.columns.getOrNull(c)
-                    if (column?.hidden == true) {
+                    // A merged cell its first column hidden is drawn on its others,
+                    // its words with it: skipped with the column, they were gone.
+                    val spanned = row[c]?.colSpan ?: 1
+                    if (column?.hidden == true &&
+                        (c until minOf(c + spanned, row.size)).all { table.columns.getOrNull(it)?.hidden == true }) {
                         c += 1
                         continue
                     }

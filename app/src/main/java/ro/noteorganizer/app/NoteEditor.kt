@@ -1352,7 +1352,12 @@ class EditorModel(private val state: AppState, note: Note?, val day: String? = n
                 offset += own + 1
             }
         }
-        spans = spans.filterNot { it in moved }
+        // A swallowed cell's own colour goes: kept on its marker, Split brought
+        // it back on an empty cell (ISSUES_LOG "What a review of the tables found").
+        val swallowed = if (day != null) emptyList() else plan.writes.drop(1).mapNotNull { write ->
+            Exporting.cellRange(body, segment.firstLine + table.fileRow(write.at.row), write.at.column)
+        }
+        spans = spans.filterNot { span -> span in moved || swallowed.any { (from, to) -> span.start >= from && span.end <= to } }
         writeCells(segment, table, plan.writes)
         if (carried.isNotEmpty()) {
             words(body, plan.anchor)?.let { (start, _) ->

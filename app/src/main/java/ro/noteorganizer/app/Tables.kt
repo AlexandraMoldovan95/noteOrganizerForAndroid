@@ -70,6 +70,9 @@ data class TableBlock(
     /** Every cell a merge swallowed, and the cell it was merged into: drawn rows and columns. */
     val swallowedBy: Map<CellAt, CellAt> = emptyMap(),
 ) {
+    /** Each row's lines as drawn, worked out once ([lineCountsOf]). */
+    val lineCounts: List<Int> by lazy { lineCountsOf(this) }
+
     /** The line in the file that a drawn row came from. */
     fun fileRow(displayedRow: Int): Int =
         if (separatorAt >= 0 && displayedRow >= separatorAt) displayedRow + 1
@@ -109,9 +112,36 @@ fun TableBlock.spanNeeds(gap: Int): List<Triple<Int, Int, Int>> = rows.flatMap {
         if (cell == null || cell.colSpan < 2) return@mapNotNull null
         val last = c + cell.colSpan - 1
         val shown = (c..last).count { columns.getOrNull(it)?.hidden != true }
-        val longest = if (cell.checked != null) 1 else cell.lines.maxOfOrNull { codePointsOf(it).size } ?: 0
+        val longest = if (cell.checked != null) 1 else cell.lines.maxOfOrNull { displayChars(it) } ?: 0
         Triple(c, last, longest - gap * maxOf(0, shown - 1))
     }
+}
+
+/**
+ * The grid's monospace characters [text] is drawn over: an emoji, or a
+ * letter East Asian scripts draw full width, two; a mark joined to the
+ * letter before it, none. Counted as code points, a cell of them drew past
+ * the width Fit gave it and was cut with "…" (ISSUES_LOG "What a review of
+ * the tables found"). The file's padding still counts code points, as the
+ * desktop's len does.
+ */
+fun displayChars(text: String): Int {
+    var n = 0
+    var i = 0
+    while (i < text.length) {
+        val cp = text.codePointAt(i)
+        i += Character.charCount(cp)
+        val type = Character.getType(cp)
+        n += when {
+            cp == 0x200D || cp in 0xFE00..0xFE0F || cp in 0x1F3FB..0x1F3FF -> 0
+            type == Character.NON_SPACING_MARK.toInt() || type == Character.ENCLOSING_MARK.toInt() -> 0
+            cp in 0x1100..0x115F || cp in 0x2E80..0xA4CF || cp in 0xAC00..0xD7A3 || cp in 0xF900..0xFAFF ||
+                cp in 0xFE30..0xFE4F || cp in 0xFF00..0xFF60 || cp in 0xFFE0..0xFFE6 ||
+                cp in 0x1F000..0x1FAFF || cp in 0x2600..0x27BF || cp in 0x20000..0x3FFFD -> 2
+            else -> 1
+        }
+    }
+    return n
 }
 
 /**
@@ -229,8 +259,9 @@ fun formatRow(cells: List<String>, widths: List<Int>, aligns: List<CellAlign>): 
  * 60,000-character cell over 2,000 rows made 120 million characters of a
  * 118 KB paste. Past it a table is left ragged, each cell with only the
  * spaces its alignment needs; the grid, sized from the cells, looks the same.
+ * 100,000 until 2026-12-25: one long cell still padded every row past it.
  */
-const val MAX_TABLE_PADDING = 100_000
+const val MAX_TABLE_PADDING = 20_000
 
 /**
  * Whether padding rows whose cells are [lengths] long (in characters) to
@@ -858,6 +889,12 @@ fun mergePlan(lines: List<String>, at: CellAt, up: Boolean): MergePlan? {
             words.add(own)
         }
     }
+    // Boxes alone keep one, the first, as Excel keeps the first cell's: joined,
+    // "[ ] [x]" was words, no box (ISSUES_LOG "What a review of the tables found").
+    if (words.isNotEmpty() && words.all { checkboxState(it) != null }) {
+        words.subList(1, words.size).clear()
+        pieces.subList(1, pieces.size).clear()
+    }
     var joined = words.joinToString(" ")
     if (r0 == r1) joined += LINE_BREAK.repeat(maxOf(0, tallest - joined.split(LINE_BREAK).size))
     val writes = arrayListOf(CellWrite(CellAt(r0, c0), joined))
@@ -998,15 +1035,30 @@ fun TableBlock.bottomRowOf(at: CellAt): Int {
 }
 
 /**
- * The lines row [r] is drawn on, as the file holds them -- a row made
- * taller keeps empty lines in a cell -- but a cell merged down counts its
- * words alone ([ownLines]): drawn over the rows under it, its empty lines
- * held its first row taller than any handle reaches (the owner, on 1.3.1).
+ * The lines each row is drawn on: its own cells as the file holds them -- a
+ * row made taller keeps empty lines in a cell -- and a cell merged down by
+ * its words alone ([ownLines]; its empty lines held its first row taller
+ * than any handle reaches, the owner on 1.3.1), what its rows lack put on its
+ * last, whose edge its handle moves (on its first, it was a line taller than
+ * its words: ISSUES_LOG "What a review of the tables found"). The desktop's.
  */
-fun TableBlock.rowLines(r: Int): Int = rows[r].indices.mapNotNull { c ->
-    val cell = rows[r][c] ?: return@mapNotNull null
-    if (mergedDown(CellAt(r, c))) ownLines(cell.lines).size else cell.lines.size
-}.maxOrNull() ?: 1
+internal fun lineCountsOf(table: TableBlock): List<Int> {
+    val counts = table.rows.indices.map { r ->
+        table.rows[r].indices.mapNotNull { c ->
+            table.rows[r][c]?.takeIf { !table.mergedDown(CellAt(r, c)) }?.lines?.size
+        }.maxOrNull() ?: 1
+    }.toMutableList()
+    for (r in table.rows.indices) for (c in table.rows[r].indices) {
+        val cell = table.rows[r][c] ?: continue
+        if (!table.mergedDown(CellAt(r, c))) continue
+        val bottom = table.bottomRowOf(CellAt(r, c))
+        counts[bottom] += maxOf(0, ownLines(cell.lines).size - (r..bottom).sumOf { counts[it] })
+    }
+    return counts
+}
+
+/** The lines row [r] is drawn on ([lineCountsOf]). */
+fun TableBlock.rowLines(r: Int): Int = lineCounts.getOrElse(r) { 1 }
 
 /**
  * The cells of row [r] its height is written in ([rowLinesPlan]): its own,
@@ -1016,13 +1068,27 @@ fun TableBlock.rowLines(r: Int): Int = rows[r].indices.mapNotNull { c ->
 fun TableBlock.rowOwnCells(r: Int): List<Int> =
     rows[r].indices.filter { c -> rows[r][c] != null && !mergedDown(CellAt(r, c)) }
 
-/** The fewest lines a drag leaves row [r]: the most lines of words a cell of its own holds. */
-fun TableBlock.rowFloor(r: Int): Int =
-    rowOwnCells(r).maxOfOrNull { ownLines(rows[r][it]!!.lines).size } ?: 1
+/**
+ * The fewest lines a drag leaves row [r]: the most lines of words a cell of
+ * its own holds, and what a cell merged down to it needs past its rows above.
+ */
+fun TableBlock.rowFloor(r: Int): Int {
+    val own = rowOwnCells(r).maxOfOrNull { ownLines(rows[r][it]!!.lines).size } ?: 1
+    var merged = 0
+    for (ar in 0 until r) for (c in rows[ar].indices) {
+        val cell = rows[ar][c] ?: continue
+        if (mergedDown(CellAt(ar, c)) && bottomRowOf(CellAt(ar, c)) == r) {
+            merged = maxOf(merged, ownLines(cell.lines).size - (ar until r).sumOf { rowLines(it) })
+        }
+    }
+    return maxOf(own, merged)
+}
 
 /** The column mechanics a separator row spells out: the desktop's `parse_separator`. */
-fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { cell ->
-    if (cell == SEPARATOR_HIDDEN) return@map TableColumn(null, hidden = true)
+fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { written ->
+    val hidden = written.startsWith(SEPARATOR_HIDDEN)
+    val cell = written.removePrefix(SEPARATOR_HIDDEN)
+    if (cell.isEmpty()) return@map TableColumn(null, hidden = true)
     val left = cell.startsWith(":")
     val right = cell.endsWith(":")
     val align = when {
@@ -1031,7 +1097,7 @@ fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { cell 
         left -> CellAlign.LEFT
         else -> null
     }
-    TableColumn(align, hidden = false, width = cell.length.takeIf { it > 3 })
+    TableColumn(align, hidden = hidden, width = cell.length.takeIf { it > 3 })
 }
 
 /**
@@ -1040,13 +1106,18 @@ fun parseSeparator(line: String): List<TableColumn> = splitRow(line).map { cell 
  * a separator again never forgets one.
  */
 fun separatorCells(columns: List<TableColumn>): List<String> = columns.map { column ->
-    if (column.hidden) return@map SEPARATOR_HIDDEN
     val width = maxOf(3, column.width ?: 3)
-    when (column.align) {
+    val cell = when (column.align) {
         CellAlign.CENTER -> ":" + "-".repeat(maxOf(1, width - 2)) + ":"
         CellAlign.RIGHT -> "-".repeat(maxOf(1, width - 1)) + ":"
         CellAlign.LEFT -> ":" + "-".repeat(maxOf(1, width - 1))
         null -> "-".repeat(width)
+    }
+    // Hidden, its width and side after the marker, for Show; "~" alone when it has neither.
+    when {
+        !column.hidden -> cell
+        column.width != null || column.align != null -> SEPARATOR_HIDDEN + cell
+        else -> SEPARATOR_HIDDEN
     }
 }
 
@@ -1186,16 +1257,15 @@ fun parseTable(lines: List<String>): TableBlock {
         rows.add(row)
     }
 
-    // Column widths, in characters, a cell spanning several left out: it would
-    // stretch one column for text not in it. It wraps in the width it gets,
-    // taller but never clipped.
+    // Column widths, in the grid's characters ([displayChars]), a cell
+    // spanning several left out here and given its room after ([roomyChars]).
     val charWidths = MutableList(width) { 1 }
     for (row in rows) {
         for (c in 0 until width) {
             val cell = row.getOrNull(c) ?: continue
             if (cell.colSpan > 1) continue
             val longest = if (cell.checked != null) 1
-                          else cell.lines.maxOfOrNull { codePointsOf(it).size } ?: 0
+                          else cell.lines.maxOfOrNull { displayChars(it) } ?: 0
             if (longest > charWidths[c]) charWidths[c] = longest
         }
     }

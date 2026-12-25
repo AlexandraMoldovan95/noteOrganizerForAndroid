@@ -971,7 +971,11 @@ fun previewText(body: String): Pair<String, Int> {
 internal const val MERGE_LEFT = "<"
 internal const val MERGE_UP = "^"
 
-/** The separator's cell for a hidden column. */
+/**
+ * The separator's cell for a hidden column: alone, or before the cell it is
+ * when shown, its width and side kept for Show ("~----------"; dropped until
+ * 2026-12-25: ISSUES_LOG "What a review of the tables found").
+ */
 internal const val SEPARATOR_HIDDEN = "~"
 
 /** Inside a cell, this stands for the line break the table draws. */
@@ -998,7 +1002,7 @@ fun isSeparatorRow(line: String): Boolean {
     if (cells.isEmpty()) return false
     for (cell in cells) {
         if (cell == SEPARATOR_HIDDEN) continue
-        var body = cell
+        var body = cell.removePrefix(SEPARATOR_HIDDEN)
         if (body.startsWith(":")) body = body.substring(1)
         if (body.endsWith(":")) body = body.dropLast(1)
         if (body.isEmpty() || body.trim('-').isNotEmpty()) return false

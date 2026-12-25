@@ -386,4 +386,16 @@ class EditorTableTest {
                      listOf("top", "low"), model.spans.map { model.styled(it) })
         assertEquals(listOf("bold", "italic"), model.spans.map { it.style })
     }
+
+    @Test
+    fun `a merge drops the colour of the cell it swallows, so Split brings none back`() {
+        // The review of the tables, 2026-12-25: kept on the "<", Split showed it on an empty cell.
+        val body = "| A | B |\n| --- | --- |\n| x | y |\n| p | q |"
+        val model = editor(body)
+        val table = Editing.segments(model.body).first { it.table }
+        model.highlightCell(table, 2, 1, "#ffd166")
+        val coloured = model.spans.count { it.style == "highlight" }
+        model.mergeCells(Editing.segments(model.body).first { it.table }, CellAt(1, 1), up = false)
+        assertEquals("the swallowed cell's colour went with it", coloured - 1, model.spans.count { it.style == "highlight" })
+    }
 }
