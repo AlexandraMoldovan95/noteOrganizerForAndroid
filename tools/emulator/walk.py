@@ -7421,10 +7421,11 @@ def table_extras(folder):
     check_settled("a wider column is written as the separator's dashes",
                   separator, lambda s: s.count("|") > 1 and s.split("|")[1].strip() == "-" * 12, first=0)
     back_to("Search notes")
+    # Its side kept after the "~" (the review of the tables, 2026-12-25): "~" alone, Show lost it.
     menu("120", "Hide this column")
-    sep = settle(separator, lambda s: s.count("|") > 2 and s.split("|")[2].strip() == "~", first=0)
-    check("a hidden column is the separator's ~, and the grid leaves it out",
-          sep.count("|") > 2 and sep.split("|")[2].strip() == "~" and find("120", exact=True) is None, repr(sep))
+    sep = settle(separator, lambda s: s.count("|") > 2 and s.split("|")[2].strip() == "~---:", first=0)
+    check("a hidden column is the separator's ~ before its own cell, and the grid leaves it out",
+          sep.count("|") > 2 and sep.split("|")[2].strip() == "~---:" and find("120", exact=True) is None, repr(sep))
     back_to("Search notes")
     menu("fuel", "Show hidden columns")
     check("Show hidden columns brings it back", find("120", exact=True) is not None)
@@ -7434,8 +7435,8 @@ def table_extras(folder):
     # To the words, four letters each, where the floor of eight and a cell's
     # lines joined once made the box wider than its words (the owner, 1.3.0).
     menu("fuel", "Fit all columns to their words")
-    check_settled("Autofit all fits every column to its words, not only the one tapped",
-                  separator, lambda s: s == "| ---- | ---- |", first=0)
+    check_settled("Autofit all fits every column to its words, not only the one tapped, its side kept",
+                  separator, lambda s: s == "| ---- | ---: |", first=0)
     check("...and each word fitted is drawn whole, none of them cut short",
           all(find(word, exact=True) for word in ("Item", "Cost", "fuel", "120")))
     # Chosen, the fitted cell shows all its word: the handles' bars lay over its
