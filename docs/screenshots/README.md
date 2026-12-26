@@ -118,7 +118,7 @@ white signal icon.
 
 | File | What it shows |
 |---|---|
-| `01-note-list.png` | The note list in Soft Lavender: the greeting, search, sort and show, and the cards, each with its colour stripe, headline, preview, and the category, date, table, checklist and repeat badges. The pinned note floats to the top; the last card has no title, so it borrows its first line, set lighter |
+| `01-note-list.png` | The note list in Soft Lavender: the greeting, search, sort and show, Group by category and Import a code, and the cards, each with its colour stripe, headline, preview, and the category, date, table, checklist and repeat badges. The pinned note floats to the top; the last card has no title, so it borrows its first line, set lighter |
 | `02-a-note.png` | A note open in the editor, its bold first line drawn and its checklist below, ticked rows struck through |
 | `12-writing.png` | The same note being written in: the cursor at the end of its words, and on the keyboard the format bar: bold, italic, underline and strikethrough, colour and highlight, size and typeface, lists, indents, alignment, and a table |
 | `03-a-table.png` | A table drawn as a grid rather than as the pipe rows it is stored as: its header row bold on the accent's tint, the day each bill was paid, and the figures right-aligned, as the spaces in those rows say |
@@ -215,8 +215,9 @@ picture of the Calendar that still holds it is refused: the first run
 that day photographed the month under it, its foot cut.
 
 **Current tablet set:** made 2026-12-25 on the same build, each picture
-looked at; it replaces, once uploaded, the set of 2026-11-30 (1.0.0's
-code) that went on the listing for the first release.
+looked at; uploaded with the phone set and the banner on 2026-12-26, once
+1.3.2 was published, and published the same day, in place of the set of 2026-11-30 (1.0.0's code) that
+went on the listing for the first release.
 
 **Current set:** the light set, the dark one and `demo.gif` captured
 2026-12-25 on the emulator, in English, on the debug build of 1.3.2's

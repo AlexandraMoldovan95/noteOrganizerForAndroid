@@ -4,8 +4,9 @@
 
 The Android companion to **Note Organizer**, in Kotlin and Jetpack
 Compose. It began as an exploration — does the desktop's data format
-survive the trip to Android? — and since **2026-10-15** it is being built
-into a real app, in three phases: what the phone does today, what comes
+survive the trip to Android? — and since **2026-10-15** it has been built
+into a real app, in three phases, public on Google Play since
+**2026-12-17**: what the phone does today, what comes
 next and what is deliberately not built are in
 [docs/STATUS.md](docs/STATUS.md). The interface is English, as the
 desktop's is. No sync: notes move by share code or backup, and an
@@ -46,7 +47,7 @@ interface, and any Android version rewrites the interface whatever the
 technology. What is portable is the rules: recurrence, rich text,
 tables, the note model, share codes, backups, themes. The rest of
 `core/` — filesystem paths, the single-instance lock, the clipboard — is
-desktop too. Here the rules are twenty-seven Kotlin files with no Android in
+desktop too. Here the rules are twenty-eight Kotlin files with no Android in
 them ([the map](docs/ARCHITECTURE.md#the-map)).
 
 **The Python is the specification.** When a rule is re-implemented here,
@@ -182,8 +183,9 @@ people run, shrunk and renamed by R8, which the debug build never is:
 A phone is never given a test-only build that needs an uninstall to
 replace: an uninstall deletes the notebook. Without the upload key named,
 the release build is signed with the debug key, so the two install over
-each other; the store's build, signed with the upload key, does not, and
-the owner's phone moves to it once, its notebook in a backup first.
+each other; the store's build, signed with the upload key, does not. The
+owner's phone moved to it once, its notebook in a backup first, and has
+installed from Google Play since.
 
 For Google Play, the bundle, signed with the upload key -- named outside
 the repository, as `app/build.gradle.kts` says (`noteorgUploadKey` in the
@@ -211,7 +213,7 @@ tests' output beside the desktop's code
 [docs.yml](.github/workflows/docs.yml)),
 which is a safety net rather than a substitute: finding out on GitHub what
 a five-second command would have said on this machine wastes the round
-trip, and the contract gate needs a token in CI that it does not need here.
+trip.
 
 ### Every picture in this repo is ours, and the icon is drawn from code
 

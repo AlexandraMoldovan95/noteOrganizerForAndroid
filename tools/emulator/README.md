@@ -54,7 +54,7 @@ waits for that stop (`home()` in `walk.py`), never for a fixed time.
 ## Older Androids
 
 The app is built for Android 8.0 and later (API 26). Its walks run on
-Android 17 and it is used on 16; `older_android.py` walks what an older
+Android 17 and it is used on 17 too; `older_android.py` walks what an older
 system could break on 8.0, 11 and 13, as 13 November 2026's run did
 (18 of 18 steps on each, after the fix to the keyboard Android 8 opened
 at every start; then 19 of 19 on 8.0 the same day, with a step that taps
@@ -196,7 +196,7 @@ asking again, or the second Back leaves the screen
 
 And one thing it drops: a letter sent in the same `input text` as a
 character the field rewrites as it comes, such as a cell's "|", kept as
-"/". The rewrite renews the keyboard's link to the field, and a letter
+"│" ("/" before 1.3.0). The rewrite renews the keyboard's link to the field, and a letter
 sent in those few milliseconds is lost: 4 to 6 times in 50, on 1.1.0's
 build and the next ([the run](../../qa/WALK_RUNS.md)). Type what follows
 such a character in a call of its own, once the rewrite is in the file.
