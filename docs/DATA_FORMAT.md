@@ -817,6 +817,7 @@ Phase 3 adds three more, all in the text:
 | A column's width | the **dashes** of its separator cell, counted with its colons. Three or fewer is markdown's way of writing any separator at all and sets no width; a hand-widened column is always wider. Narrowed below its words, a column is drawn clipped, an ellipsis at the cut; in a row made taller they wrap onto its lines, the ellipsis only where they still do not fit, on both apps. Its words stay whole in the file. |
 | A hidden column | `~` before the separator cell it has when shown, so Show gives back its width and side: `~----------` for one ten wide, `~:--:` for one centred; `~` alone when it has neither, as before 2026-12-25 (written so by every version until then, and still read). An older version does not read `~` followed by dashes and shows that separator as a row until it is updated. |
 | A caption | two lines under the table, `Table N: …` and `Source: …`, placed as the table is; N comes after every caption the note already has, the older `Tab. N:` ones included |
+| A "\|" in a cell | written as `│` (U+2502), which looks the same and is not the line between two cells, by both apps (the desktop's `PIPE_IN_CELL`) since its 1.2.0 and the phone's 1.3.0, typed or pasted; before, the phone wrote `/` and said so |
 
 The separator is read in a table's first two lines only, as the
 desktop's `separator_index` reads it — a row of dashes lower down is a
