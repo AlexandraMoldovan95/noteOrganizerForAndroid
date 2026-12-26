@@ -54,7 +54,7 @@ waits for that stop (`home()` in `walk.py`), never for a fixed time.
 ## Older Androids
 
 The app is built for Android 8.0 and later (API 26). Its walks run on
-Android 17 and it is used on 16; `older_android.py` walks what an older
+Android 17 and it is used on 17 too; `older_android.py` walks what an older
 system could break on 8.0, 11 and 13, as 13 November 2026's run did
 (18 of 18 steps on each, after the fix to the keyboard Android 8 opened
 at every start; then 19 of 19 on 8.0 the same day, with a step that taps
