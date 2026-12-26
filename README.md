@@ -91,8 +91,8 @@ agent, as she built the desktop app. She decided what it should do, used
 it on her own phone and reported what went wrong there, chose between the
 options the agent put forward, and approves what is merged. The agent
 wrote most of the code and the documentation, working under the rules in
-[CLAUDE.md](CLAUDE.md); its commits carry a `Co-Authored-By` line. The
-latest weeks of the history are the final audit before Google Play: rounds
+[CLAUDE.md](CLAUDE.md); its commits carry a `Co-Authored-By` line. Before
+Google Play came the final audit: rounds
 of reviewers that read the app, its documents and its test plan against
 the code, each finding fixed and its fix read again; what they found is in
 the [issues log](docs/ISSUES_LOG.md). In her own words: [My story](https://github.com/AlexandraMoldovan95/noteOrganizer/blob/main/docs/MY_STORY.md),

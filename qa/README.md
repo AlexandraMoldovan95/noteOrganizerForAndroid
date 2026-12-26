@@ -27,7 +27,7 @@ failure.
 | **Unit tests on the JVM** ([how many](#the-unit-tests)) | `gradlew.bat testDebugUnitTest`, then `py tools/check_test_results.py` | A rule ported from Python that does not match the Python — held, where the rule can be run on its own, to answers the desktop's own Python wrote |
 | **The note-shape and palette gates** | `py tools/check_note_shape.py`, `py tools/check_palettes.py` | The two programs quietly disagreeing about what a note *is*, or what a theme looks like |
 | **The interop gate** | `py tools/check_interop.py`, after the unit tests (not in CI) | The desktop's own Python reading a code made here differently |
-| **The boundaries** | `py tools/check_layering.py`, `check_english.py`, `check_comments.py`, `check_mutant_targets.py`, `check_workflows.py`, `check_fix_mutants.py` | Android leaking into the rules layer, which would push its tests onto a device; Romanian in the repository; a story told in a comment; a mutant that no longer finds its code; a workflow whose token may write, or an action not pinned to a commit; a change to the app's code that names no mutant |
+| **The boundaries** | `py tools/check_layering.py`, `check_english.py`, `check_comments.py`, `check_mutant_targets.py`, `check_workflows.py`, `check_fix_mutants.py`, `check_release_pictures.py` | Android leaking into the rules layer, which would push its tests onto a device; Romanian in the repository; a story told in a comment; a mutant that no longer finds its code; a workflow whose token may write, or an action not pinned to a commit; a change to the app's code that names no mutant; a release kept with Google Play's pictures of another version |
 | **The test plan's count** | `py tools/check_test_plan.py` | The plan's numbers written down wrong where this page gives them |
 | **The release gate** | `py tools/check_release_lookups.py`, after `gradlew.bat assembleRelease` | Code the shrinker renamed, still looking a file up by its old place |
 | **The licenses gate** | `py tools/make_licenses.py --check`, after `gradlew.bat assembleRelease` | A library the app carries that its Open-source licenses page does not name |
@@ -40,17 +40,18 @@ failure.
     gradlew.bat testDebugUnitTest
     py tools\check_test_results.py
 
-1,100 tests across thirty-two suites on 23 November 2026 — `NotebookTest` (153),
-`DaysTest` (77), `AppStateTest` (76), `TablesTest` (72), `ImportingTest` (64),
-`OrganizingTest` (64), `RecurrenceTest` (52), `EditingTest` (49), `PastingTest` (47),
-`IdentityTest` (43), `SharingTest` (38), `CalculatorTest` (34), `StylingTest` (34),
-`ParagraphsTest` (33), `EditorTypingTest` (32), `SettingsTest` (30), `BackupTest` (29),
-`TemplatesTest` (23), `ListingTest` (22), `FindingTest` (20), `EditorTableTest` (16),
+1,144 tests across thirty-three suites on 26 December 2026 — `NotebookTest` (153),
+`TablesTest` (95), `DaysTest` (77), `AppStateTest` (76), `OrganizingTest` (66),
+`ImportingTest` (64), `RecurrenceTest` (52), `EditingTest` (49), `PastingTest` (48),
+`IdentityTest` (43), `CalculatorTest` (38), `SharingTest` (38), `StylingTest` (37),
+`EditorTypingTest` (35), `ParagraphsTest` (33), `SettingsTest` (30), `BackupTest` (29),
+`TemplatesTest` (23), `ListingTest` (22), `FindingTest` (20), `EditorTableTest` (19),
 `ExportingTest` (16), `StartupTest` (16), `OutgoingTest` (12), `UnknownFieldsTest` (11),
-`ThemesTest` (10), `EditorCopyTest` (8), `RemindersTest` (7), `StatsTest` (5),
-`LinksTest` (3), `InteropTest` (2) and `TempPlaceTest` (2). This is the one place the count is
+`ThemesTest` (10), `EditorCopyTest` (8), `RemindersTest` (8), `StatsTest` (5),
+`GuideTest` (4), `LinksTest` (3), `InteropTest` (2) and `TempPlaceTest` (2), counted from
+the source. This is the one place the count is
 kept; the other documents link here. No device, no emulator:
-they test the twenty-seven files that contain no Android at all (see
+they test the twenty-eight files that contain no Android at all (see
 [ARCHITECTURE](../docs/ARCHITECTURE.md#decision-the-rules-layer-knows-nothing-about-android)),
 which is what makes them cost seconds instead of minutes — and two
 drawing-side classes: `AppState`, whose order of saves around the open

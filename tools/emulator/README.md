@@ -196,7 +196,7 @@ asking again, or the second Back leaves the screen
 
 And one thing it drops: a letter sent in the same `input text` as a
 character the field rewrites as it comes, such as a cell's "|", kept as
-"/". The rewrite renews the keyboard's link to the field, and a letter
+"│" ("/" before 1.3.0). The rewrite renews the keyboard's link to the field, and a letter
 sent in those few milliseconds is lost: 4 to 6 times in 50, on 1.1.0's
 build and the next ([the run](../../qa/WALK_RUNS.md)). Type what follows
 such a character in a call of its own, once the rewrite is in the file.

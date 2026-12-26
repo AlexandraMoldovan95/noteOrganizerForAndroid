@@ -25,7 +25,7 @@ the surprises live.
 
 One Activity, no fragments, no navigation library: the whole app is
 Compose, and which screen you are looking at is a value in one state
-object, `AppState`. Below the screens sit twenty-seven files of plain
+object, `AppState`. Below the screens sit twenty-eight files of plain
 Kotlin that know the rules — what a note is, how a table is written
 down, when a series repeats, what a sum comes to, what a backup may
 contain, which theme is which, what a pasted page becomes — and nothing
@@ -37,8 +37,8 @@ The app reads and writes the same JSON files the desktop app reads and
 writes, in its own private folder on the device. The only doors out are
 Android's own: the file picker for a backup, the share sheet for a note
 or a code, a temporary grant for an attached file, and the browser for
-the privacy policy — and, once the app is published, its Google Play page,
-where feedback is a review. Both addresses live in `Links.kt`; the app
+the privacy policy — and its Google Play page, where feedback is a
+review. Both addresses live in `Links.kt`; the app
 sends nothing with either. And one the person does not open: while the
 phone's own backup to a Google account is on, Android copies the app's
 files there (and to a new phone), unless Settings → Backup turns the
@@ -87,7 +87,8 @@ with every change: `wc -l` on the folder gives today's.
 | `Outgoing.kt` | 160 | A note shared: whether it has a table, so its words are not offered; its words for a message; the file's name; one share made at a time | the export's `.txt` and file name |
 | `Reminders.kt` | 90 | The day's reminder: the notes a day holds, repeats included; whether the bar shows today; the notification's hour and when it is next due | the calendar's reminder bar and `reminder_last_shown` |
 | `PyText.kt` | 95 | Python's idea of a space, for the ports that strip and split as it does | `str.isspace` |
-| `Links.kt` | 20 | The pages the app opens in the browser: the privacy policy, and its Google Play page once the app is there | `core/diagnostics.py`'s addresses |
+| `Links.kt` | 20 | The pages the app opens in the browser: the privacy policy and its Google Play page | `core/diagnostics.py`'s addresses |
+| `Guide.kt` | 40 | The guide a new notebook opens with: its stages, where it waits, kept in the phone's own keys of `settings.json` | none: the desktop's welcome note does its work there |
 
 **The drawing** — turns rules into pixels, checked on the emulator:
 
@@ -112,6 +113,7 @@ with every change: `wc -l` on the folder gives today's.
 | `ReminderAlarm.kt` | 150 | The day's notification: the alarm set for the chosen hour, the receiver that counts the day's notes with the app closed, set again after a restart or an update ([why it only reads](#decision-the-reminders-alarm-reads-inexactly-and-asks-late)) |
 | `NotesBackupAgent.kt` | 40 | The app's part in Android's own backup, to a Google account or a new phone: the notebook by the rules in `data_extraction_rules.xml`, or, with Settings → Backup's switch off, one small file saying so |
 | `RichText.kt` | 180 | A note plus its spans, turned into an `AnnotatedString` |
+| `GuideLayer.kt` | 220 | The guide's boxes, drawn over what each points at, with Skip and Next |
 | `ui/theme/` | 290 | A palette as Compose colours, Material 3 mapped onto it, and `ThemeVeil`, the picture a change of theme dissolves under |
 
 The tests mirror the rules, a suite for most files of them; the suites
@@ -190,7 +192,7 @@ Two traps live here, and both have drawn blood:
 
 ## Decision: the rules layer knows nothing about Android
 
-The twenty-seven files in the first table contain **zero** `import android`
+The twenty-eight files in the first table contain **zero** `import android`
 and **zero** `import androidx`. This is not a coincidence to be preserved
 by good intentions; it is the same rule the desktop keeps between its
 `core/` layer and tkinter, and it buys two things:

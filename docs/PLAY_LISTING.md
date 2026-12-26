@@ -5,12 +5,12 @@ it, kept here so the listing says what the app does, no more and no less, and ch
 Each field that is pasted is in a block, ready to paste as it is. The listing is in English, like
 the app.
 
-**Where it stands (2026-12-25).** The app is public on Google Play since 2026-12-17, as 1.0.0.
+**Where it stands (2026-12-26).** The app is public on Google Play since 2026-12-17, as 1.0.0.
 Its first update, 1.1.0, went to a fifth of the people on 2026-12-18 and to everyone on
 2026-12-20. 1.2.0 to 1.3.1 went to internal testing only, each found wanting on the owner's
-phone; 1.3.2, which carries all of them, was sent for review to everyone at once on 2026-12-25
-([Production](#production)), with the listing's pictures retaken on it, to be uploaded once it
-is published ([Graphics](#graphics)).
+phone; 1.3.2, which carries all of them, was sent to everyone at once on 2026-12-25 and
+published on 2026-12-26 ([Production](#production)). The listing's pictures, retaken on it,
+were uploaded and sent for review the same day ([Graphics](#graphics)).
 
 Three things keep it true, as for the desktop app's listing in the Microsoft Store:
 
@@ -53,9 +53,9 @@ Made by the owner on 2026-11-27, at play.google.com/console/signup.
 | App categories asked about | None of the above | Not for children, not financial, health, news or government |
 | Website (not public) | The Android repository on GitHub | Not the project's site |
 
-The registration fee was paid once. Still to do on the account: the identity check (Google's,
-a few days), then the contact phone's code by SMS, then the app can be created. The Android
-device check (the Play Console app signed in on a real phone) is done.
+The registration fee was paid once. The identity check (Google's, a few days), the contact
+phone's code by SMS and the Android device check (the Play Console app signed in on a real
+phone) were done before the app was created.
 
 New personal accounts cannot publish straight to production: a closed test comes first
 ([Testing before production](#testing-before-production)).
@@ -181,7 +181,8 @@ and the console says it again when one is refused. `--play` sets the emulator's 
 The set, in the order it is uploaded, all in the light theme but one: the note list, a note with
 its checklist, a table, writing with the format bar (the note's title scrolled out of view above
 the keyboard, as on a 9:16 phone), the calendar, search, the list in Midnight Purple, Settings →
-Appearance. **Made on 2026-11-27 for 0.15.2**, each picture looked at.
+Appearance. **Made on 2026-12-25 for 1.3.2** (before it on 2026-11-27, for 0.15.2), each picture
+looked at, and uploaded on 2026-12-26.
 
 ## Store settings
 
@@ -256,10 +257,11 @@ page, as the privacy policy does).
   keystore and its passwords, and `noteorgUploadKey` in the user's own
   `~/.gradle/gradle.properties` (or `NOTEORG_UPLOAD_KEY`) names that file
   (`app/build.gradle.kts`). Without it the release build signs with the debug key, as before.
-- **The owner's phone** holds a build signed with the debug key, so the store's build cannot
-  install over it: it is uninstalled first, and an uninstall deletes the notebook. Its notes go
-  to a backup `.zip` first; and the app's next start empties the Trash past its window, so the
-  owner is told before.
+- **A phone holding a debug-signed build** cannot take the store's build over it: it is
+  uninstalled first, and an uninstall deletes the notebook. Its notes go to a backup `.zip`
+  first; and the app's next start empties the Trash past its window, so the owner is told
+  before. The owner's phone moved this way before internal testing, and installs from Google
+  Play since.
 - **The bundle and its `mapping.txt` kept, once per version**, outside the repository, so a
   crash's trace from an older version can still be read: `gradlew.bat bundleRelease`, then
   `py tools/keep_release.py`, which refuses a debug-signed bundle, one older than the code, a
@@ -354,11 +356,11 @@ What's new in 1.3.2
   1.1.0 went to 20% on 2026-12-18 and to 100% on 2026-12-20, after Android vitals showed no
   crash and no "isn't responding" for it. While the app has few installs a fifth is a handful
   of phones, so that look says little; what stands behind an update is still the tests, the walk
-  and the owner's own phone. So 1.3.2 was sent to everyone at once on 2026-12-25, the owner's
-  call: Play Console counted 13 installs on active devices, a fifth of them two or three phones,
-  and the release had passed the whole walk (806 of 806) and her own phone from internal testing.
-  The desktop's 1.2.0 went to everyone at once in the Microsoft Store the same day, for the same
-  reasons.
+  and the owner's own phone. So 1.3.2 was sent to everyone at once on 2026-12-25 and published
+  on 2026-12-26, the owner's call: Play Console counted 13 installs on active devices, a fifth
+  of them two or three phones, and the release had passed the whole walk (806 of 806) and her
+  own phone from internal testing. The desktop's 1.2.0 went to everyone at once in the Microsoft
+  Store on 2026-12-25, for the same reasons.
 - **The page is live**, so `Links.STORE` holds its address since 1.1.0, and Settings → About
   shows Feedback with Write a review.
 - **The privacy page** is compared with `docs/PRIVACY.md` before the build goes out, as at every

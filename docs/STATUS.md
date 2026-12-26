@@ -124,7 +124,7 @@ Grouped by what the app does; when each item arrived is in the
    hand**: a ⠿ handle on each card, dragged — the list scrolling by itself
    at its edges — within the card's own block (pinned or not, its
    category when grouped), written as the desktop numbers it.
-9. **Grouped by category**, from the list's menu: a header per category in
+9. **Grouped by category**, from the pill under the search: a header per category in
    Settings' order, each folding with a tap, the folds remembered.
 10. **Long press selects.** With notes selected: pin, move to a category,
     duplicate, share as a code, move to the Trash. A delete offers
@@ -263,8 +263,9 @@ Grouped by what the app does; when each item arrived is in the
     the desktop does at the edges — the header row deleted, the next is
     the header; a column of two emptied, not removed
     ([why](ISSUES_LOG.md#two-deletes-the-desktop-had-already-settled)). A
-    column is at least eight characters wide, as on the desktop, and its
-    width is measured from its letters, so a cell holds its words at any
+    column nobody sized is at least eight characters wide, as on the
+    desktop, one fitted to its words or narrowed by hand four at least
+    (since 1.3.1), and its width is measured from its letters, so a cell holds its words at any
     of the phone's text sizes
     ([why](ISSUES_LOG.md#widths-in-one-unit-letters-in-another)).
 20. Checklists: add, tick, rename, remove, and **drag to reorder** by the
@@ -418,8 +419,7 @@ Grouped by what the app does; when each item arrived is in the
     **Reminders**, backup, the
     Trash and its window, **Statistics** — the desktop's snapshot of the
     notebook — and About: the version, the welcome note, the **privacy
-    policy**, and — once the app is on Google Play — **Feedback**, a
-    review there. Each row of the list shows its page's mark in a box,
+    policy**, and **Feedback**, a review on Google Play. Each row of the list shows its page's mark in a box,
     as the note's ≡ menu does, for the eye only (2026-12-21).
 38. The desktop's icon, drawn by the desktop's own code.
 
@@ -427,12 +427,13 @@ Grouped by what the app does; when each item arrived is in the
 
 39. The JVM unit tests ([how many, by suite](../qa/README.md#the-unit-tests)),
     mutation-tested; eight ports held to fixtures the desktop's own Python
-    wrote; nine gates against drift (the note's shape and the palettes
+    wrote; eleven gates against drift (the note's shape and the palettes
     against the desktop's Python, the rules layer free of Android, the
     repository in English, comments that say why, every mutant aimed at
-    today's code, CI's token read-only and its actions pinned, the test
-    plan's count, test results no older than the
-    code), one on
+    today's code, a change to the app's code naming its mutant, CI's
+    token read-only and its actions pinned, the test plan's count, test
+    results no older than the code, no release kept with Google Play's
+    pictures of another version), one on
     what the tests write out (a share code made here, read back by the
     desktop's own Python), and two on the built release APK (every file
     its code looks up by name, found where the shrunk code will look;
@@ -445,10 +446,10 @@ Grouped by what the app does; when each item arrived is in the
     its alarm again after a restart) and one Android adds for its own
     receivers, its one
     native library 16 KB-aligned as Play requires, and an app bundle
-    (`bundleRelease`) beside the APK. Signed for now with this machine's
-    debug key, so it installs over a debug build and keeps the notebook
-    — Play refuses that key, which is the first item
-    [before an upload](#before-the-first-upload-to-google-play).
+    (`bundleRelease`) beside the APK. For Google Play it is signed with
+    the upload key ([how](#before-the-first-upload-to-google-play));
+    without that key named, a release build here is signed with the debug
+    key, so it installs over a debug build and keeps the notebook.
 
 ## Where it differs from the desktop, on purpose
 
@@ -631,8 +632,9 @@ note says where the switch is. The setting is `phone_google_backup`.
 Checked already, on the built release APK: the target SDK (37), not
 debuggable, no internet permission, 16 KB alignment, an app bundle, and
 no `<queries>` entry at all — the phone's share sheet lists the apps that
-can take a note, so the app never looks at what is installed. Still to
-do, each a decision or an account step for the owner:
+can take a note, so the app never looks at what is installed. Each of
+these was settled before the app went public on Google Play on
+2026-12-17:
 
 * **An upload key**, made once with the owner and kept outside the
   repository, with Play App Signing. The release build is ready for it
@@ -706,25 +708,26 @@ do, each a decision or an account step for the owner:
     the stores tell me", since 2026-11-08).
 * **A closed test before production.** Play asks a personal developer
   account made after November 2023 to run one with at least 12 testers
-  for 14 days in a row before the app can go to production — the
-  Console's current wording is the one to follow.
+  for 14 days in a row before the app can go to production. It was run,
+  Google opened production, and the app went public on 2026-12-17.
 * **The store listing**, every field and form, in
   [PLAY_LISTING](PLAY_LISTING.md): the texts, the graphics (the 512 px
   icon, the feature graphic and eight screenshots at 1080 × 1920 —
   the README's 1080 × 2400 are longer than Google Play takes — made by
-  three commands, last on 2026-11-27), the content rating questionnaire,
-  the target audience, and the closed test's steps.
+  three commands, again for every version released, last on 2026-12-25
+  for 1.3.2), the content rating questionnaire, the target audience, and
+  the closed test's steps.
   The developer account exists since 2026-11-27, a personal one, its
-  identity with Google for verification. Contact: the project's address,
+  identity verified with Google. Contact: the project's address,
   noteorganizer.app@gmail.com (required); the website field stays empty —
   the project's site is kept apart from the apps' users (the owner's rule,
   2026-10-21), and this repository must never name it.
 
 ### The welcome note's words
 
-A first draft, written for a phone. It is the first thing a new user
-reads, which makes it a judgement a script cannot make — it is marked
-NEEDS YOUR EYE in the test plan.
+Written for a phone. It is the first thing a new user reads, which makes
+it a judgement a script cannot make: the test plan's case 54, judged by
+the owner's eye and passed.
 
 ### Sync
 
