@@ -216,7 +216,7 @@ that day photographed the month under it, its foot cut.
 
 **Current tablet set:** made 2026-12-25 on the same build, each picture
 looked at; uploaded with the phone set and the banner on 2026-12-26, once
-1.3.2 was published, in place of the set of 2026-11-30 (1.0.0's code) that
+1.3.2 was published, and published the same day, in place of the set of 2026-11-30 (1.0.0's code) that
 went on the listing for the first release.
 
 **Current set:** the light set, the dark one and `demo.gif` captured

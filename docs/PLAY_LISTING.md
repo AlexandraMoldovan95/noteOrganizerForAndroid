@@ -10,7 +10,7 @@ Its first update, 1.1.0, went to a fifth of the people on 2026-12-18 and to ever
 2026-12-20. 1.2.0 to 1.3.1 went to internal testing only, each found wanting on the owner's
 phone; 1.3.2, which carries all of them, was sent to everyone at once on 2026-12-25 and
 published on 2026-12-26 ([Production](#production)). The listing's pictures, retaken on it,
-were uploaded and sent for review the same day ([Graphics](#graphics)).
+were uploaded and published the same day ([Graphics](#graphics)).
 
 Three things keep it true, as for the desktop app's listing in the Microsoft Store:
 
@@ -182,7 +182,7 @@ The set, in the order it is uploaded, all in the light theme but one: the note l
 its checklist, a table, writing with the format bar (the note's title scrolled out of view above
 the keyboard, as on a 9:16 phone), the calendar, search, the list in Midnight Purple, Settings →
 Appearance. **Made on 2026-12-25 for 1.3.2** (before it on 2026-11-27, for 0.15.2), each picture
-looked at, and uploaded on 2026-12-26.
+looked at, and uploaded and published on 2026-12-26.
 
 ## Store settings
 
