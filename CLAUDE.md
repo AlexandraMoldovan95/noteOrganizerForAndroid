@@ -200,6 +200,11 @@ people run, shrunk and renamed by R8, which the debug build never is:
     py tools/check_release_lookups.py  # every file the code looks up is where the renamed code looks
     py tools/make_licenses.py --check  # the licenses page names every library the APK carries
 
+And before a bundle is kept for Google Play, `py tools/keep_release.py`
+refuses one that asks for a permission beyond the app's two, the
+internet above all (`tools/check_release_permissions.py`, which CI holds
+it to with `--wiring`): the privacy policy and Data safety promise none.
+
 A phone is never given a test-only build that needs an uninstall to
 replace: an uninstall deletes the notebook. Without the upload key named,
 the release build is signed with the debug key, so the two install over
