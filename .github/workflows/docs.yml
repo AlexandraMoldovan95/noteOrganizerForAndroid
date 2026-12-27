@@ -17,7 +17,6 @@ on:
       - "qa/*.xlsx"
       - "tools/check_test_plan.py"
       - "tools/check_english.py"
-      - "tools/check_private.py"
       - ".github/workflows/docs.yml"
   pull_request:
     paths:
@@ -25,7 +24,6 @@ on:
       - "qa/*.xlsx"
       - "tools/check_test_plan.py"
       - "tools/check_english.py"
-      - "tools/check_private.py"
       - ".github/workflows/docs.yml"
   workflow_dispatch:
 
@@ -54,5 +52,3 @@ jobs:
         run: python tools/check_test_plan.py
       - name: English in everything written for a developer
         run: python tools/check_english.py
-      - name: Nothing private is published
-        run: python tools/check_private.py

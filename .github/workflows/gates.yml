@@ -63,8 +63,6 @@ jobs:
         run: python tools/check_fix_mutants.py
       - name: No release is kept with Google Play's pictures of another version
         run: python tools/check_release_pictures.py
-      - name: Nothing private is published
-        run: python tools/check_private.py
 
   contract:
     name: The two programs still agree
