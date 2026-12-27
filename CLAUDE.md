@@ -116,6 +116,25 @@ unread, would run on the owner's computer with her rights.
   here. CI runs it on GitHub's machines, with a token that can only read
   (`tools/check_workflows.py`).
 
+### What reaches the public
+
+The owner's rule, 2026-12-27, as on the desktop (its CLAUDE.md, "What
+reaches the public"). The privacy policy promises that nothing a person
+sends is published with their name, address or words.
+`tools/check_private.py` holds by itself that no private word, secret or
+file that must stay on the computer is in a tracked file or on a commit
+made since 2026-10-28. The rest is asked:
+
+- An email, a review or a tester's answer reaches an issue, a pull
+  request, a commit or a document in our own words: never the person's
+  name, address, a quote of their message, or what Play Console shows
+  beside a review (country, device, Android version).
+- A reply to a review says only what the review says, and the fix.
+- A crash report or a screenshot someone sends is read here and never
+  attached: what it shows is described, or retaken on the emulator.
+- A private word is never written into a tracked file, not even in a
+  check that guards against it: the gate holds it as a digest.
+
 ### Measure before believing
 
 The desktop project's hardest-won lesson, and it applies here too: when
@@ -169,6 +188,7 @@ past the others:
     py tools/check_fix_mutants.py      # a change to the app's code names its mutant, or why it has none
     py tools/check_test_plan.py        # the test plan's count in qa/README is the plan's
     py tools/check_release_pictures.py # no release kept with Google Play's pictures of another version
+    py tools/check_private.py          # nothing private in a file or on a commit
 
 And for a change anybody will see, the walk on the emulator
 (`py tools/emulator/walk.py <folder>`), with its photographs looked at.
