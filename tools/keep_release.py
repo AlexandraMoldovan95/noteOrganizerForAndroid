@@ -16,7 +16,10 @@ It refuses:
 - a bundle older than the code, or a mapping not written by the same build;
 - a version already kept, so a kept release is never written over;
 - Google Play's pictures of another version, or changed after they were
-  taken (tools/release_pictures.py: 1.3.2 went to review with 0.15.2's).
+  taken (tools/release_pictures.py: 1.3.2 went to review with 0.15.2's);
+- a bundle that asks for a permission beyond the app's two, the internet
+  above all (tools/check_release_permissions.py: the privacy policy and
+  Data safety promise none).
 
 It writes <folder>/<versionName>-<versionCode>/ with the bundle, the
 mapping and SHA256SUMS.txt, which also names the key that signed it, and
@@ -30,6 +33,7 @@ import shutil
 import subprocess
 import sys
 
+import check_release_permissions
 import release_pictures
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -131,6 +135,14 @@ def main():
             print("   - %s" % line)
         print("Take them on %s: take_screenshots.py --play, then --tablet, then"
               " make_feature_graphic.py (docs/screenshots/README.md#google-plays-set)" % name)
+        return 1
+    asked = check_release_permissions.problems(BUNDLE)
+    if asked:
+        print("The bundle asks for more than the privacy policy and Data safety allow:")
+        for line in asked:
+            print("   - %s" % line)
+        print("The library that brought it is named in"
+              " app/build/outputs/logs/manifest-merger-release-report.txt")
         return 1
     os.makedirs(target)
     kept_bundle = os.path.join(target, "note-organizer-%s.aab" % name)

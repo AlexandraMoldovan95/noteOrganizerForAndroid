@@ -436,9 +436,11 @@ Grouped by what the app does; when each item arrived is in the
     pictures of another version, nothing private in a file or on a
     commit), one on
     what the tests write out (a share code made here, read back by the
-    desktop's own Python), and two on the built release APK (every file
+    desktop's own Python), two on the built release APK (every file
     its code looks up by name, found where the shrunk code will look;
-    every AndroidX library in it named in its licenses); and an [emulator walk](../qa/README.md#the-emulator-walk)
+    every AndroidX library in it named in its licenses), and one on the
+    bundle before it is kept for Google Play (no permission beyond the
+    app's two); and an [emulator walk](../qa/README.md#the-emulator-walk)
     that reads the files the app wrote.
 40. **A release build**, the form the app is tested in from now on:
     shrunk by R8 (2.0 MB, from the debug build's 14.5), not debuggable,
