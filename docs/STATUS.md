@@ -427,13 +427,14 @@ Grouped by what the app does; when each item arrived is in the
 
 39. The JVM unit tests ([how many, by suite](../qa/README.md#the-unit-tests)),
     mutation-tested; eight ports held to fixtures the desktop's own Python
-    wrote; eleven gates against drift (the note's shape and the palettes
+    wrote; twelve gates against drift (the note's shape and the palettes
     against the desktop's Python, the rules layer free of Android, the
     repository in English, comments that say why, every mutant aimed at
     today's code, a change to the app's code naming its mutant, CI's
     token read-only and its actions pinned, the test plan's count, test
     results no older than the code, no release kept with Google Play's
-    pictures of another version), one on
+    pictures of another version, nothing private in a file or on a
+    commit), one on
     what the tests write out (a share code made here, read back by the
     desktop's own Python), and two on the built release APK (every file
     its code looks up by name, found where the shrunk code will look;
